@@ -49,6 +49,10 @@ THIN_TO = 1.0          # 売買代金（20日平均）がこの億円未満
 DTC_MAX = 1.0          # 売残 ÷ 20日平均出来高 がこの日数を超える
 SMALL_SIZE = "TOPIX Small 2"
 LOSS_TH = -0.10        # 「大きく負けた」とみなす騰落率
+RSI_N = 14             # RSI の日数
+DIV_LOOK = 60          # ダイバージェンスを探す窓（営業日）
+DIV_RECENT = 25        # 直近の山が、下抜けた日から何営業日以内か
+DIV_GAP = 3.0          # 高値更新型: RSI が前の山より何ポイント低ければ「あり」とするか
 RULE_DATE = "2026-11-25"   # 注意3条件を決めた日。これより後の掲載分が「答え合わせ」
 FOL = ts.FOLLOWERS
 KEYS = ("p", "b")
@@ -62,6 +66,36 @@ def log(msg):
 
 warnings.filterwarnings("ignore", message="All-NaN slice encountered")
 ts.log = log   # tenkan_log.txt には書かない（bat が jukyu_log.txt に流す）
+
+
+# ---------------- RSI の弱気ダイバージェンス（参考印） ----------------
+def divergence(a, rsi, i):
+    """i（5MAが25MAを下抜けた日）の時点で見えていた情報だけで判定する。
+    戻り値 (gap, two): gap=高値更新型の RSI 差（前の山 − 60日高値の日。判定できなければ None）、two=2山型かどうか"""
+    lo = max(0, i - DIV_LOOK)
+    gap, two = None, False
+    if i - DIV_RECENT < 0 or not np.all(np.isfinite(a[lo:i + 1])):
+        return gap, two
+    # 高値更新型: 直近 DIV_RECENT 日の高値が窓の最高値で、その日の RSI が、それより5日以上前の RSI の山より低い
+    p2 = i - DIV_RECENT + int(np.argmax(a[i - DIV_RECENT:i + 1]))
+    if a[p2] >= a[lo:i + 1].max() - 1e-9 and p2 - 5 > lo:
+        seg = rsi[lo:p2 - 4]
+        if np.isfinite(seg).any() and np.isfinite(rsi[p2]):
+            gap = float(np.nanmax(seg) - rsi[p2])
+    # 2山型: 直近2つの山（前後3日で最高、5日以内の山はまとめる）で 株価は切り上げ・RSI は切り下げ
+    k, peaks = 3, []
+    for q in range(lo + k, i):
+        if a[q] >= a[max(lo, q - k):min(i, q + k) + 1].max():
+            if peaks and q - peaks[-1] < 5:
+                if a[q] > a[peaks[-1]]:
+                    peaks[-1] = q
+            else:
+                peaks.append(q)
+    if len(peaks) >= 2:
+        p1, q2 = peaks[-2], peaks[-1]
+        if i - q2 <= DIV_RECENT and np.isfinite(rsi[p1]) and np.isfinite(rsi[q2]):
+            two = bool(a[q2] > a[p1] * 1.005 and rsi[q2] < rsi[p1] - 2)
+    return gap, two
 
 
 # ---------------- 並びの状態（全日付） ----------------
@@ -95,7 +129,22 @@ def states(px):
     dc_ago = idx - last_dn
     k_at_dc = pd.Series(np.where(dn, kansei.shift(1, fill_value=False), np.nan), index=px.index).ffill()
     oshime = (~b525) & (dc_ago <= DC_LOOKBACK) & (k_at_dc == 1) & (slope >= ts.SLOPE_MIN) & above5
+    # RSI と、下抜けた日ごとのダイバージェンス（次の下抜けまで同じ値を持ち越す）
+    dlt = adj.diff()
+    up_ = dlt.clip(lower=0).ewm(alpha=1 / RSI_N, adjust=False, min_periods=RSI_N).mean()
+    dn_ = (-dlt.clip(upper=0)).ewm(alpha=1 / RSI_N, adjust=False, min_periods=RSI_N).mean()
+    rsi = (100 - 100 / (1 + up_ / dn_)).values
+    a = adj.values.astype(float)
+    g_at = np.full(len(px), np.nan)
+    t_at = np.full(len(px), np.nan)
+    for i in np.where(dn.values)[0]:
+        g, two = divergence(a, rsi, int(i))
+        g_at[i] = -999.0 if g is None else g      # -999 = 判定できない（直近の高値が60日高値でない等）
+        t_at[i] = 1.0 if two else 0.0
+    div_gap = pd.Series(g_at, index=px.index).ffill().replace(-999.0, np.nan)
+    div_two = pd.Series(t_at, index=px.index).ffill().fillna(0.0)
     out = pd.DataFrame({"close": close, "adj": adj, "grp": grp, "oshime": oshime.values, "dc_ago": dc_ago.values,
+                        "div_gap": div_gap.values, "div_two": div_two.values,
                         "to20": ((close * px["Volume"]).rolling(20).mean() / 1e8).values,   # 売買代金20日平均（億円）
                         "vol20": px["Volume"].rolling(20).mean().values},                   # 出来高20日平均（株）
                        index=px.index)
@@ -172,6 +221,8 @@ def main():
     VOL = np.full((T, N), np.nan)
     G = np.zeros((T, N), dtype=np.int8)
     O = np.zeros((T, N), dtype=bool)
+    DG = np.full((T, N), np.nan)                 # 高値更新型の RSI 差（NaN=判定できない）
+    D2 = np.zeros((T, N), dtype=bool)            # 2山型
     for j, c in enumerate(codes):
         s = S[c].reindex(cal)
         ADJ[:, j] = s["adj"].values
@@ -180,6 +231,8 @@ def main():
         VOL[:, j] = s["vol20"].values
         G[:, j] = s["grp"].fillna(0).values.astype(np.int8)
         O[:, j] = (s["oshime"] == True).values   # reindexで欠けた日は False
+        DG[:, j] = s["div_gap"].values
+        D2[:, j] = (s["div_two"] == 1).values
     nA, nB, nC = [(G[-1] == k).sum() for k in (1, 2, 3)]
     log(f"並び（{days[-1]}）: A{nA} B{nB} C{nC}（tenkan と同じ件数になるはず）／押し目の形 {O[-1].sum()}")
 
@@ -213,6 +266,8 @@ def main():
     M = {k: LT1 & SHAPE[k] & ~BAD for k in KEYS}          # このページに載せる
     EXC = {k: LT1 & SHAPE[k] & BAD for k in KEYS}         # 注意に当たって外した
     CTRL = {k: GE1 & SHAPE[k] for k in KEYS}
+    DIVH = DG >= DIV_GAP                         # 高値更新型のダイバージェンスあり
+    DIVN = np.isfinite(DG) & ~DIVH               # 判定できて「なし」
     m_last = use[T - 1]
     last = T - 1
     log(f"信用残: 申込日 {m_last} を使用／倍率1倍未満 {LT1[-1].sum()}銘柄（うち注意なし {(LT1 & ~BAD)[-1].sum()}、ほかに売残僅少 {THIN[-1].sum()}）"
@@ -268,6 +323,8 @@ def main():
     ALL = valid
     LAB = {k: f"倍率1倍未満 × {NAME[k]} × 注意なし（このページのリスト）" for k in KEYS}
     spec = ([(LAB[k], M[k], False) for k in KEYS] +
+            [("　押し目候補のうち RSIダイバージェンスあり（高値更新型）", M["p"] & DIVH, False),
+             ("　押し目候補のうち RSIダイバージェンスなし", M["p"] & DIVN, False)] +
             [(f"（外した分）倍率1倍未満 × {NAME[k]} × 注意あり", EXC[k], True) for k in KEYS] +
             [("（対照）倍率1倍未満 × 注意なし（形を問わない）", LT1 & ~BAD, True),
              ("（対照）倍率1倍未満 × 注意あり（形を問わない）", LT1 & BAD, True)] +
@@ -310,6 +367,8 @@ def main():
     # 答え合わせ: 注意3条件を決めた日より後に載った分だけ
     after = np.array([d > RULE_DATE for d in days])[:, None]
     oos_rows = ([raw_row(f"{NAME[k]} × 注意なし", M[k] & after, loss=True) for k in KEYS] +
+                [raw_row("　押し目候補のうち RSIダイバージェンスあり", M["p"] & DIVH & after, loss=True),
+                 raw_row("　押し目候補のうち RSIダイバージェンスなし", M["p"] & DIVN & after, loss=True)] +
                 [raw_row(f"（外した分）{NAME[k]} × 注意あり", EXC[k] & after, True, loss=True) for k in KEYS] +
                 [raw_row("（対照）プライム全銘柄", ALL & after, True, loss=True)])
     n_after = int(after.sum())
@@ -335,6 +394,8 @@ def main():
         r["ratio"] = float(R[last, j]); r["sell"] = float(SELL[last, j]); r["buy"] = float(BUY[last, j])
         r["dtc"] = float(DTC[last, j]) if np.isfinite(DTC[last, j]) else None
         r["size"] = meta[c].get("size", "")
+        r["div_gap"] = float(DG[last, j]) if np.isfinite(DG[last, j]) else None
+        r["div_two"] = bool(D2[last, j])
         r["ratio_back"] = r["sell_back"] = None
         if back:
             w = H["weeks"][back].get(c)
@@ -490,25 +551,38 @@ def margin_cells(r):
         sc = r["sell"] / r["sell_back"] - 1
         tr = f"{r['ratio_back']:.2f} {arrow} {r['ratio']:.2f}<span class='sub'>売残 {sc*100:+.0f}%</span>"
     dtc = f"{r['dtc']:.2f}日分" if r.get("dtc") is not None else "-"
-    return (f"<td class='num lt1'>{r['ratio']:.2f}<span class='sub'>売残 {man(r['sell'])}・買残 {man(r['buy'])}</span></td>"
-            f"<td class='num'>{tr}</td><td class='num'>{dtc}</td>")
+    return [f"<td class='num lt1'>{r['ratio']:.2f}<span class='sub'>売残 {man(r['sell'])}・買残 {man(r['buy'])}</span></td>",
+            f"<td class='num'>{tr}</td>", f"<td class='num'>{dtc}</td>"]
 
 
-def base_cells(r, meta):
+def div_cell(r):
+    g, two = r.get("div_gap"), r.get("div_two")
+    hi = g is not None and g >= DIV_GAP
+    if hi or two:
+        parts = ([f"高値更新型 RSI −{g:.0f}pt"] if hi else []) + (["2山型"] if two else [])
+        return f"<td class='num st-warn'>あり<span class='sub'>{'・'.join(parts)}</span></td>"
+    if g is None:
+        return "<td class='num'>—<span class='sub'>判定なし</span></td>"
+    return "<td class='num'>なし</td>"
+
+
+def since_cell(r):
+    return f"<td class='num'>{md(r['since'])}<span class='sub'>{r['run']}営業日連続</span></td>"
+
+
+def base_cells(r, meta, div=False):
+    mc = margin_cells(r)
     also = f"<span class='also'>{r['also']}の形にも該当</span>" if r.get("also") else ""
     return [
         f"<td class='code'><a href='https://kabutan.jp/stock/chart?code={r['code']}' target='_blank'>{r['code']}</a></td>",
         f"<td class='name'>{meta['name']}{also}</td>",
         f"<td class='sector'>{meta['sector']}</td>",
+        since_cell(r),
         f"<td class='num'>{r['price']:,.0f}</td>",
         f"<td class='num'>{format(r['mcap'], ',.0f') if r.get('mcap') else '-'}</td>",
         f"<td class='num'>{r['turnover']:,.1f}</td>",
-        margin_cells(r),
-    ]
-
-
-def since_cell(r):
-    return f"<td class='num'>{md(r['since'])}<span class='sub'>{r['run']}営業日連続</span></td>"
+        mc[0],
+    ] + ([div_cell(r)] if div else []) + mc[1:]
 
 
 def row_b(r, meta):
@@ -517,21 +591,20 @@ def row_b(r, meta):
         f"<td class='num slope'>{ts.pct(r['slope'], nd=2)}</td>",
         f"<td class='num'>{gc}<span class='sub'>{r['gc_ago']}日前</span></td>",
         f"<td class='num big'>{r['n_above']+1}/5<span class='sub'>接近{r['n_appr']}・下離れ{r['n_away']}{'・⚠'+str(r['n_warn']) if r['n_warn'] else ''}</span></td>",
-    ] + [ts.dist_cell(r["fol"][n]) for n in FOL] + [since_cell(r)]
+    ] + [ts.dist_cell(r["fol"][n]) for n in FOL]
     return "<tr>" + "".join(cells) + "</tr>"
 
 
 def row_oshime(r, meta):
     ago = r.get("dc_ago")
     ago_txt = "今日" if ago == 0 else (f"{ago}営業日前" if ago is not None else "-")
-    cells = base_cells(r, meta) + [
+    cells = base_cells(r, meta, div=True) + [
         f"<td class='num'>{r.get('dc_date', '-')}<span class='sub'>{ago_txt}</span></td>",
         f"<td class='num'>{ts.pct(r['dd'])}</td>",
         f"<td class='num'>{r['pos']}<span class='sub'>その線から {ts.pct(r['pos_d'])}</span></td>",
         f"<td class='num'>{'◎ 順番どおり' if r['order'] else '—'}</td>",
         f"<td class='num'>{ts.pct(r['fol'][25]['slope'])}</td>",
         f"<td class='num slope'>{ts.pct(r['slope'], nd=2)}</td>",
-        since_cell(r),
     ]
     return "<tr>" + "".join(cells) + "</tr>"
 
@@ -541,25 +614,28 @@ def build_html(c):
     picks, excl, meta = c["picks"], c["excl"], c["meta"]
     today = days[last]
     mshort = md(c["m_last"])
-    head_base = ("<th class='code'>コード</th><th class='name'>銘柄名</th><th>33業種</th><th>株価</th>"
-                 "<th>時価総額<br><span class='fx'>（億円）</span></th><th>売買代金<br><span class='fx'>（20日平均・億円）</span></th>"
-                 f"<th>制度信用倍率<br><span class='fx'>買残÷売残（{mshort}申込分）</span></th>"
-                 f"<th>倍率の向き<br><span class='fx'>{TREND_BACK}営業日前 → 今</span></th>"
-                 "<th>売残÷出来高<br><span class='fx'>（20日平均出来高の何日分か）</span></th>")
-    head_b = ("<thead><tr>" + head_base +
+    def head_base(div):
+        return ("<th class='code'>コード</th><th class='name'>銘柄名</th><th>33業種</th>"
+                "<th>掲載開始<br><span class='fx'>（載り続けている日数）</span></th><th>株価</th>"
+                "<th>時価総額<br><span class='fx'>（億円）</span></th><th>売買代金<br><span class='fx'>（20日平均・億円）</span></th>"
+                f"<th>制度信用倍率<br><span class='fx'>買残÷売残（{mshort}申込分）</span></th>"
+                + ("<th>RSI<br>ダイバージェンス<br><span class='fx'>（下抜けた日の時点・参考）</span></th>" if div else "") +
+                f"<th>倍率の向き<br><span class='fx'>{TREND_BACK}営業日前 → 今</span></th>"
+                "<th>売残÷出来高<br><span class='fx'>（20日平均出来高の何日分か）</span></th>")
+    head_b = ("<thead><tr>" + head_base(False) +
               f"<th>200MA傾き<br><span class='fx'>（今日÷{ts.SLOPE_DAYS}日前−1）</span></th>"
               "<th class='gc'>5MA<br>GC日</th>"
               "<th>上抜け本数<br><span class='fx'>（5/25/50/75/100の5本中）</span></th>"
               + "".join(f"<th>{n}MA<br><span class='fx'>（{n}MA÷200MA−1）</span></th>" for n in FOL) +
-              "<th>掲載開始<br><span class='fx'>（載り続けている日数）</span></th></tr></thead>")
-    head_p = ("<thead><tr>" + head_base +
+              "</tr></thead>")
+    head_p = ("<thead><tr>" + head_base(True) +
               "<th>5MAが25MAを<br>下抜けた日</th>"
               f"<th>高値から<br><span class='fx'>（直近{HIGH_DAYS}営業日の高値比）</span></th>"
               "<th>株価の位置<br><span class='fx'>（すぐ下にある線）</span></th>"
               "<th>線の順番<br><span class='fx'>25＞50＞75＞100＞200</span></th>"
               f"<th>25MAの向き<br><span class='fx'>（今日÷{ts.APPROACH_DAYS}日前−1）</span></th>"
               f"<th>200MA傾き<br><span class='fx'>（今日÷{ts.SLOPE_DAYS}日前−1）</span></th>"
-              "<th>掲載開始<br><span class='fx'>（載り続けている日数）</span></th></tr></thead>")
+              "</tr></thead>")
 
     def table(k):
         g = picks[k]
@@ -651,6 +727,7 @@ tr:hover td{{filter:brightness(1.15)}}
 <b>B 形が揃わない</b> ＝ <a href="tenkan.html" style="color:#93c5fd">並び転換</a>の B と同じ。200MAが右上がり・5MAが直近{ts.GC_LOOKBACK}営業日以内に200MAを上抜けたが、25/50/75/100MAのどれかが右下がり。<br>
 <b>注意3条件</b>（どれか1つでも当たる銘柄は<b>載せない</b>）: ① 売買代金（20日平均）が{THIN_TO:.0f}億円未満　② 売残が20日平均出来高の{DTC_MAX:.0f}日分を超える　③ 規模区分が {SMALL_SIZE}。
 この3つに当たる銘柄は、倍率が1倍未満でもそのあとの成績が全銘柄並みかそれ以下だった（下の表4）。<br>
+<b>RSIダイバージェンス（参考印）</b> ＝ 5MAが25MAを下抜けた日の時点で見た、RSI（{RSI_N}日）の弱気のずれ。<b>高値更新型</b>: 直前{DIV_RECENT}営業日以内に{DIV_LOOK}日高値をつけたのに、そのときの RSI が、それより前の RSI の山より{DIV_GAP:.0f}ポイント以上低い。<b>2山型</b>: 直近2つの山で株価は切り上げ・RSI は切り下げ。載せる・載せないには使わない。<br>
 <b>計算の土台</b>: 移動平均は配当調整済み終値。株価・売買代金の列は実際の終値。
 <span class="prov">※しきい値はすべて暫定（仮説段階）。注意3条件は 6/16〜8/25 に載った銘柄の60営業日後を見て {rule_md} に決めた。結果を見てから決めた条件なので、過去の成績が良く見えるのは当然。本当の答え合わせは {rule_md} より後に載る銘柄（下の表7）。</span>
 </div>
