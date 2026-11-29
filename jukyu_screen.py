@@ -49,6 +49,13 @@ THIN_TO = 1.0          # 売買代金（20日平均）がこの億円未満
 DTC_MAX = 1.0          # 売残 ÷ 20日平均出来高 がこの日数を超える
 SMALL_SIZE = "TOPIX Small 2"
 LOSS_TH = -0.10        # 「大きく負けた」とみなす騰落率
+# 買いタイミング区分（押し目候補だけ）。2026-11-27 までの結果を見て 11/29 に決めた
+TM_SHALLOW = -0.06     # 直近60日高値からの下げがこれより浅い → B
+TM_DEEP = -0.15        # これより深い（以下）→ 深い
+TM_DAYS = 6            # 5MAが25MAを下抜けてから何営業日目以降を「日がたった」とするか
+TM_RULE_DATE = "2026-11-27"   # この日より後の掲載分が、区分の答え合わせ
+TM_LAB = {1: "A", 2: "B", 3: "C", 4: "D"}
+TM_DESC = {1: "下げ −6〜−15% かつ 下抜け6日目以降", 2: "下げが浅い（−6%未満）", 3: "−15%超 かつ 下抜け5日以内", 4: "それ以外"}
 RSI_N = 14             # RSI の日数
 DIV_LOOK = 60          # ダイバージェンスを探す窓（営業日）
 DIV_RECENT = 25        # 直近の山が、下抜けた日から何営業日以内か
@@ -145,6 +152,7 @@ def states(px):
     div_two = pd.Series(t_at, index=px.index).ffill().fillna(0.0)
     out = pd.DataFrame({"close": close, "adj": adj, "grp": grp, "oshime": oshime.values, "dc_ago": dc_ago.values,
                         "div_gap": div_gap.values, "div_two": div_two.values,
+                        "dd": (adj / adj.rolling(HIGH_DAYS).max() - 1).values,                # 直近60営業日の高値からの下落率
                         "to20": ((close * px["Volume"]).rolling(20).mean() / 1e8).values,   # 売買代金20日平均（億円）
                         "vol20": px["Volume"].rolling(20).mean().values},                   # 出来高20日平均（株）
                        index=px.index)
@@ -223,6 +231,8 @@ def main():
     O = np.zeros((T, N), dtype=bool)
     DG = np.full((T, N), np.nan)                 # 高値更新型の RSI 差（NaN=判定できない）
     D2 = np.zeros((T, N), dtype=bool)            # 2山型
+    DDm = np.full((T, N), np.nan)                # 直近60営業日の高値からの下落率
+    DCm = np.full((T, N), np.nan)                # 5MAが25MAを下抜けてからの営業日数
     for j, c in enumerate(codes):
         s = S[c].reindex(cal)
         ADJ[:, j] = s["adj"].values
@@ -233,6 +243,8 @@ def main():
         O[:, j] = (s["oshime"] == True).values   # reindexで欠けた日は False
         DG[:, j] = s["div_gap"].values
         D2[:, j] = (s["div_two"] == 1).values
+        DDm[:, j] = s["dd"].values
+        DCm[:, j] = s["dc_ago"].values
     nA, nB, nC = [(G[-1] == k).sum() for k in (1, 2, 3)]
     log(f"並び（{days[-1]}）: A{nA} B{nB} C{nC}（tenkan と同じ件数になるはず）／押し目の形 {O[-1].sum()}")
 
@@ -268,6 +280,13 @@ def main():
     CTRL = {k: GE1 & SHAPE[k] for k in KEYS}
     DIVH = DG >= DIV_GAP                         # 高値更新型のダイバージェンスあり
     DIVN = np.isfinite(DG) & ~DIVH               # 判定できて「なし」
+    # 買いタイミング区分: A=下げ−6〜−15%かつ下抜け6日目以降 / B=浅い / C=−15%超かつ下抜け5日以内 / D=それ以外
+    with np.errstate(invalid="ignore"):
+        KBN = np.full((T, N), 4, dtype=np.int8)
+        KBN[(DDm <= TM_SHALLOW) & (DDm > TM_DEEP) & (DCm >= TM_DAYS)] = 1
+        KBN[DDm > TM_SHALLOW] = 2
+        KBN[(DDm <= TM_DEEP) & (DCm < TM_DAYS)] = 3
+    TMK = {k: M["p"] & (KBN == k) for k in (1, 2, 3, 4)}
     m_last = use[T - 1]
     last = T - 1
     log(f"信用残: 申込日 {m_last} を使用／倍率1倍未満 {LT1[-1].sum()}銘柄（うち注意なし {(LT1 & ~BAD)[-1].sum()}、ほかに売残僅少 {THIN[-1].sum()}）"
@@ -373,6 +392,26 @@ def main():
                 [raw_row("（対照）プライム全銘柄", ALL & after, True, loss=True)])
     n_after = int(after.sum())
 
+    # 買いタイミング区分の検証（押し目候補だけ）
+    def tlabel(k):
+        return f"{TM_LAB[k]}：{TM_DESC[k]}"
+    tm_rows = ([raw_row(tlabel(k), TMK[k], loss=True) for k in (1, 2, 3, 4)] +
+               [raw_row("（参考）押し目候補 全部", M["p"], True, loss=True),
+                raw_row("（対照）プライム全銘柄（同じ期間・毎日）", ALL, True, loss=True)])
+    tm_beat = [beat_row(tlabel(k), TMK[k]) for k in (1, 2, 3, 4)] + [beat_row("（参考）押し目候補 全部", M["p"], True)]
+    after2 = np.array([d > TM_RULE_DATE for d in days])[:, None]
+    tm_oos = ([raw_row(tlabel(k), TMK[k] & after2, loss=True) for k in (1, 2, 3, 4)] +
+              [raw_row("（参考）押し目候補 全部", M["p"] & after2, True, loss=True),
+               raw_row("（対照）プライム全銘柄", ALL & after2, True, loss=True)])
+    tm_mon = ([mon_row(tlabel(k), TMK[k], 40) for k in (1, 2, 3, 4)] +
+              [mon_row("（参考）押し目候補 全部", M["p"], 40, True), mon_row("（対照）プライム全銘柄", ALL, 40, True)])
+    n_after2 = int(after2.sum())
+    # 区分 × RSIダイバージェンス（印は D・C のときに見るもの、A では見なくてよい、の裏づけ）
+    tm_div = []
+    for k in (1, 4, 3, 2):
+        tm_div.append(raw_row(f"{TM_LAB[k]} × ダイバージェンスなし", TMK[k] & DIVN, loss=True))
+        tm_div.append(raw_row(f"{TM_LAB[k]} × ダイバージェンスあり", TMK[k] & DIVH, loss=True))
+
     # ---- 今日のリスト ----
     back = None
     mi = mdates.index(m_last)
@@ -396,6 +435,7 @@ def main():
         r["size"] = meta[c].get("size", "")
         r["div_gap"] = float(DG[last, j]) if np.isfinite(DG[last, j]) else None
         r["div_two"] = bool(D2[last, j])
+        r["kbn"] = int(KBN[last, j])
         r["ratio_back"] = r["sell_back"] = None
         if back:
             w = H["weeks"][back].get(c)
@@ -483,6 +523,7 @@ def main():
                n_lt1=int(LT1[last].sum()), n_clean=int((LT1 & ~BAD)[last].sum()), n_thin=int(THIN[last].sum()),
                picks=picks, excl=excl, meta=meta, raw_rows=raw_rows, beat_rows=beat_rows, loss_rows=loss_rows, cond_rows=cond_rows,
                mon20=mon_rows(20), mon60=mon_rows(60), months=months, oos_rows=oos_rows, n_after=n_after,
+               tm_rows=tm_rows, tm_beat=tm_beat, tm_div=tm_div, tm_oos=tm_oos, tm_mon=tm_mon, n_after2=n_after2,
                new_rows=new_rows, card={k: card_stat(k) for k in KEYS})
     OUT_HTML.write_text(build_html(ctx), encoding="utf-8")
     try:
@@ -570,6 +611,14 @@ def since_cell(r):
     return f"<td class='num'>{md(r['since'])}<span class='sub'>{r['run']}営業日連続</span></td>"
 
 
+def kbn_cell(r):
+    k = r.get("kbn", 4)
+    cls = {1: "st-above", 2: "", 3: "st-away", 4: ""}[k]
+    ago = r.get("dc_ago")
+    sub = f"高値比 {ts.pct(r['dd'])}・下抜け{'当日' if ago == 0 else str(ago) + '日目'}"
+    return f"<td class='num big {cls}'>{TM_LAB[k]}<span class='sub'>{sub}</span></td>"
+
+
 def base_cells(r, meta, div=False):
     mc = margin_cells(r)
     also = f"<span class='also'>{r['also']}の形にも該当</span>" if r.get("also") else ""
@@ -577,6 +626,7 @@ def base_cells(r, meta, div=False):
         f"<td class='code'><a href='https://kabutan.jp/stock/chart?code={r['code']}' target='_blank'>{r['code']}</a></td>",
         f"<td class='name'>{meta['name']}{also}</td>",
         f"<td class='sector'>{meta['sector']}</td>",
+    ] + ([kbn_cell(r)] if div else []) + [
         since_cell(r),
         f"<td class='num'>{r['price']:,.0f}</td>",
         f"<td class='num'>{format(r['mcap'], ',.0f') if r.get('mcap') else '-'}</td>",
@@ -616,6 +666,7 @@ def build_html(c):
     mshort = md(c["m_last"])
     def head_base(div):
         return ("<th class='code'>コード</th><th class='name'>銘柄名</th><th>33業種</th>"
+                + ("<th>買いタイミング<br>区分<br><span class='fx'>（A〜D。定義は上の説明）</span></th>" if div else "") +
                 "<th>掲載開始<br><span class='fx'>（載り続けている日数）</span></th><th>株価</th>"
                 "<th>時価総額<br><span class='fx'>（億円）</span></th><th>売買代金<br><span class='fx'>（20日平均・億円）</span></th>"
                 f"<th>制度信用倍率<br><span class='fx'>買残÷売残（{mshort}申込分）</span></th>"
@@ -672,6 +723,10 @@ def build_html(c):
         for d, k, cd, nm, p0, p1, ret, um, n, still in c["new_rows"]) or "<tr><td colspan='10' class='empty'>該当なし</td></tr>"
     back_txt = f"{md(c['back'])}申込分" if c["back"] else "-"
     rule_md = md(RULE_DATE)
+    kcnt = {k: sum(1 for r in picks["p"] if r.get("kbn") == k) for k in (1, 2, 3, 4)}
+    kbn_txt = "・".join(f"{TM_LAB[k]} {kcnt[k]}" for k in (1, 2, 3, 4))
+    tm_md = md(TM_RULE_DATE)
+    tm_note = (f"{tm_md} より後の掲載はまだ {c['n_after2']}営業日分。" if c["n_after2"] else f"{tm_md} より後の掲載分はまだ無い。") + "結果が出はじめるのは掲載の5営業日後から。"
     oos_note = (f"{rule_md} より後の掲載はまだ {c['n_after']}営業日分。" if c["n_after"] else f"{rule_md} より後の掲載分はまだ無い。") + \
                "結果が出はじめるのは掲載の5営業日後から。"
 
@@ -707,6 +762,8 @@ h2 small{{color:#94a3b8;font-weight:normal;font-size:12px;margin-left:8px}}
 .t td.lt1{{color:#7dd3fc;font-weight:700}}
 .also{{font-size:10.5px;color:#fcd34d;margin-left:6px}}
 .empty{{color:#94a3b8;padding:10px}}
+.callout{{background:#422006;border:2px solid #f59e0b;border-radius:10px;padding:12px 16px;margin:8px 0 10px;font-size:15px;line-height:1.7;color:#fef3c7}}
+.callout b{{color:#fcd34d;font-size:16px}} .callout .why{{display:block;font-size:12.5px;color:#fde68a;margin-top:4px}}
 .note{{color:#94a3b8;font-size:12px;line-height:1.7;margin-top:10px}}
 table.v{{width:auto;margin-top:6px;font-size:12px}}
 details{{margin-top:18px}} summary{{cursor:pointer;color:#cbd5e1;font-size:13px}}
@@ -728,17 +785,20 @@ tr:hover td{{filter:brightness(1.15)}}
 <b>注意3条件</b>（どれか1つでも当たる銘柄は<b>載せない</b>）: ① 売買代金（20日平均）が{THIN_TO:.0f}億円未満　② 売残が20日平均出来高の{DTC_MAX:.0f}日分を超える　③ 規模区分が {SMALL_SIZE}。
 この3つに当たる銘柄は、倍率が1倍未満でもそのあとの成績が全銘柄並みかそれ以下だった（下の表4）。<br>
 <b>RSIダイバージェンス（参考印）</b> ＝ 5MAが25MAを下抜けた日の時点で見た、RSI（{RSI_N}日）の弱気のずれ。<b>高値更新型</b>: 直前{DIV_RECENT}営業日以内に{DIV_LOOK}日高値をつけたのに、そのときの RSI が、それより前の RSI の山より{DIV_GAP:.0f}ポイント以上低い。<b>2山型</b>: 直近2つの山で株価は切り上げ・RSI は切り下げ。載せる・載せないには使わない。<br>
+<b>買いタイミング区分</b>（押し目候補だけ）＝ <b>A</b>: 直近{HIGH_DAYS}営業日の高値から {TM_SHALLOW*100:.0f}〜{TM_DEEP*100:.0f}% 下げていて、かつ 5MAが25MAを下抜けてから{TM_DAYS}営業日目以降／<b>B</b>: 下げが {TM_SHALLOW*100:.0f}% より浅い／<b>C</b>: {TM_DEEP*100:.0f}% 以上下げていて、かつ 下抜けから{TM_DAYS-1}営業日以内（急で深い）／<b>D</b>: それ以外。<span class="prov">{md(TM_RULE_DATE)} までの結果を見てから決めた区分。答え合わせは表9。</span><br>
 <b>計算の土台</b>: 移動平均は配当調整済み終値。株価・売買代金の列は実際の終値。
 <span class="prov">※しきい値はすべて暫定（仮説段階）。注意3条件は 6/16〜8/25 に載った銘柄の60営業日後を見て {rule_md} に決めた。結果を見てから決めた条件なので、過去の成績が良く見えるのは当然。本当の答え合わせは {rule_md} より後に載る銘柄（下の表7）。</span>
 </div>
 
 <div class="cards">
 <div class="card f"><div class="lbl">対象: プライムで信用倍率1倍未満</div><div class="val">{c['n_lt1']}</div><div class="sm">{c['n_valid']}銘柄中。うち注意3条件に当たらない {c['n_clean']}銘柄 → ここから形で拾う</div></div>
-<div class="card c"><div class="lbl">押し目候補（倍率1倍未満・注意なし）</div><div class="val">{len(picks['p'])}</div><div class="sm">{c['card']['p']}</div></div>
+<div class="card c"><div class="lbl">押し目候補（倍率1倍未満・注意なし）</div><div class="val">{len(picks['p'])}</div><div class="sm">買いタイミング区分: {kbn_txt}<br>{c['card']['p']}</div></div>
 <div class="card b"><div class="lbl">B 形が揃わない（倍率1倍未満・注意なし）</div><div class="val">{len(picks['b'])}</div><div class="sm">{c['card']['b']}</div></div>
 </div>
 
 <h2>押し目候補 <span class="n">{len(picks['p'])}銘柄</span><small>倍率1倍未満・注意なし。5MAが25MAを下抜けた日が新しい順 → 倍率が低い順</small></h2>
+<div class="callout"><b>RSIダイバージェンスの印は、買いタイミング区分が D や C のときに見る。A になったら見なくてよい。</b>
+<span class="why">ダイバージェンスは「これから下げる」の警告。下抜け直後（D）や急落直後（C）で印がある銘柄は、その後も弱かった。A（−6〜−15% 下げて6日以上たった）は、警告された下げがもう済んでいるので、印の有無で差が出ていない。数字は下の表12（毎晩計算し直す）。</span></div>
 {table('p')}
 <h2>B 形が揃わない <span class="n">{len(picks['b'])}銘柄</span><small>倍率1倍未満・注意なし。倍率が低い順</small></h2>
 {table('b')}
@@ -789,6 +849,39 @@ tr:hover td{{filter:brightness(1.15)}}
 {chr(10).join(c['oos_rows'])}
 </tbody></table>
 <div class="note">{oos_note}</div>
+
+<h2>買いタイミング区分の検証 — 押し目候補を A〜D に分けると、そのあとはどうだったか<small>毎晩、手元の全期間で計算し直す</small></h2>
+<div class="def">
+対象は<b>押し目候補</b>（倍率1倍未満・注意なし）だけ。その日の夜に載っていた銘柄を、その日の区分ごとに「その日の終値で買って N営業日後の終値で売った」とみなす。同じ銘柄でも日がたつと区分が変わる（例: 下抜け直後は D、6日目から A）。<br>
+<span class="prov">※区分は {tm_md} までの結果を見て決めた。表8と表10はその期間を含むので、良く見えて当然。区分が本物かどうかは表9（{tm_md} より後に載った分だけ）で確かめる。倍率を問わない押し目全体では、下げ幅や日数による差は出ていない。</span>
+</div>
+<table class="t v">
+<thead><tr><th>表8 買いタイミング区分ごとの騰落率（全期間）</th><th>延べ<br><span class='fx'>銘柄×日</span></th><th>銘柄数</th>{hz_head_l}</tr></thead>
+<tbody>
+{chr(10).join(c['tm_rows'])}
+</tbody></table>
+<table class="t v" style="margin-top:14px">
+<thead><tr><th>表9 区分の答え合わせ — {tm_md} より後に載った分だけ<br><span class='fx'>区分を決めたあとのデータ。A が B・C・D より良ければ本物</span></th><th>延べ<br><span class='fx'>銘柄×日</span></th><th>銘柄数</th>{hz_head_l}</tr></thead>
+<tbody>
+{chr(10).join(c['tm_oos'])}
+</tbody></table>
+<div class="note">{tm_note}</div>
+<table class="t v" style="margin-top:14px">
+<thead><tr><th>表10 区分ごと・掲載した月ごとの 40営業日後<br><span class='fx'>月によって順位が入れ替わるなら、まだ当てにならない</span></th>{mon_head}</tr></thead>
+<tbody>
+{chr(10).join(c['tm_mon'])}
+</tbody></table>
+<table class="t v" style="margin-top:14px">
+<thead><tr><th>表11 区分ごと: 同じ日のプライム全銘柄の真ん中を上回った割合<br><span class='fx'>50%なら差なし</span></th>{hz_head2}</tr></thead>
+<tbody>
+{chr(10).join(c['tm_beat'])}
+</tbody></table>
+<table class="t v" style="margin-top:14px">
+<thead><tr><th>表12 区分 × RSIダイバージェンス<br><span class='fx'>印は D・C のときに見る、A では見なくてよい、の裏づけ</span></th><th>延べ<br><span class='fx'>銘柄×日</span></th><th>銘柄数</th>{hz_head_l}</tr></thead>
+<tbody>
+{chr(10).join(c['tm_div'])}
+</tbody></table>
+<div class="note">表12: 「あり」は高値更新型のダイバージェンス。判定なしの銘柄は入れていない。銘柄数が少ない段（とくに C）は目安。</div>
 
 <h2>最近の新規掲載とその後<small>直近{NEW_DAYS}営業日に新しく載った銘柄（前日は載っていなかった）</small></h2>
 <div class="tw"><table class="t v">
