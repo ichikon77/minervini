@@ -7,6 +7,7 @@
   注意3条件  = 売買代金（20日平均）1億円未満 / 売残が20日平均出来高の1日分超 / 規模区分 TOPIX Small 2
               → どれか1つでも当たる銘柄は載せない（ページ末尾の「外した銘柄」に理由つきで残す）
 
+・価格は自前で取得（tenkan と同じ取り方に High / Low を足したもの。雲の計算用）
 ・並びの判定は tenkan_screen.py と同じ定義（states() が全日付でベクトル計算。最終日の A/B/C 件数は tenkan と一致する）
 ・信用残は margin_all_history.json（MarginScreener 16:40 が更新）。公表の遅れを入れて「その日の夜に見られた数字」だけを使う
 ・仮説検証は毎晩、手元の全期間（信用残の蓄積開始 2026-06-12 以降）で計算し直す。履歴ファイルは持たない
@@ -75,6 +76,50 @@ warnings.filterwarnings("ignore", message="All-NaN slice encountered")
 ts.log = log   # tenkan_log.txt には書かない（bat が jukyu_log.txt に流す）
 
 
+# ---------------- 価格取得（雲の計算用に高値・安値も残す） ----------------
+CACHE_DIR = os.environ.get("JUKYU_CACHE", "")   # 動作確認用: バッチ結果を保存して再利用する
+
+
+def fetch_prices(tickers):
+    """tenkan_screen.fetch_prices と同じ取り方。違いは High / Low を残すことだけ"""
+    frames = {}
+    B = ts.BATCH
+    for i in range(0, len(tickers), B):
+        chunk = tickers[i:i + B]
+        cache_f = Path(CACHE_DIR) / f"batch_{i // B}.pkl" if CACHE_DIR else None
+        if cache_f and cache_f.exists():
+            frames.update(pd.read_pickle(cache_f))
+            continue
+        got = {}
+        d = None
+        for attempt in range(3):
+            try:
+                d = ts.yf.download(chunk, period=ts.PERIOD, interval="1d", group_by="ticker",
+                                   auto_adjust=False, progress=False, threads=True)
+                break
+            except Exception as e:
+                log(f"download失敗 batch{i // B} try{attempt}: {e}")
+                time.sleep(5)
+        if d is None:
+            continue
+        for t in chunk:
+            try:
+                sub = d[t] if isinstance(d.columns, pd.MultiIndex) else d
+                sub = sub.dropna(subset=["Close"])
+                if len(sub) >= ts.MIN_ROWS:
+                    keep = sub[["Close", "Volume", "High", "Low"]].copy()
+                    keep["Adj"] = sub["Adj Close"] if "Adj Close" in sub.columns else sub["Close"]
+                    got[t] = keep
+            except Exception:
+                pass
+        frames.update(got)
+        if cache_f:
+            Path(CACHE_DIR).mkdir(parents=True, exist_ok=True)
+            pd.to_pickle(got, cache_f)
+        log(f"価格取得 {min(i + B, len(tickers))}/{len(tickers)} 有効{len(frames)}")
+    return frames
+
+
 # ---------------- RSI の弱気ダイバージェンス（参考印） ----------------
 def divergence(a, rsi, i):
     """i（5MAが25MAを下抜けた日）の時点で見えていた情報だけで判定する。
@@ -136,6 +181,19 @@ def states(px):
     dc_ago = idx - last_dn
     k_at_dc = pd.Series(np.where(dn, kansei.shift(1, fill_value=False), np.nan), index=px.index).ffill()
     oshime = (~b525) & (dc_ago <= DC_LOOKBACK) & (k_at_dc == 1) & (slope >= ts.SLOPE_MIN) & above5
+    # 一目均衡表の雲（転換9・基準26・先行スパン2は52、先行スパンは当日を含めて26日先）。実際の終値・高値・安値で計算
+    kumo = np.full(len(px), -1, dtype=np.int8)
+    if "High" in px.columns and "Low" in px.columns:
+        hi, lo = px["High"], px["Low"]
+        tenkan = (hi.rolling(9).max() + lo.rolling(9).min()) / 2
+        kijun = (hi.rolling(26).max() + lo.rolling(26).min()) / 2
+        span_a = ((tenkan + kijun) / 2).shift(25).values
+        span_b = ((hi.rolling(52).max() + lo.rolling(52).min()) / 2).shift(25).values
+        top, bot, cv = np.maximum(span_a, span_b), np.minimum(span_a, span_b), close.values
+        okc = np.isfinite(top) & np.isfinite(bot) & np.isfinite(cv)
+        kumo[okc] = 1
+        kumo[okc & (cv > top)] = 2
+        kumo[okc & (cv < bot)] = 0
     # RSI と、下抜けた日ごとのダイバージェンス（次の下抜けまで同じ値を持ち越す）
     dlt = adj.diff()
     up_ = dlt.clip(lower=0).ewm(alpha=1 / RSI_N, adjust=False, min_periods=RSI_N).mean()
@@ -153,6 +211,7 @@ def states(px):
     out = pd.DataFrame({"close": close, "adj": adj, "grp": grp, "oshime": oshime.values, "dc_ago": dc_ago.values,
                         "div_gap": div_gap.values, "div_two": div_two.values,
                         "dd": (adj / adj.rolling(HIGH_DAYS).max() - 1).values,                # 直近60営業日の高値からの下落率
+                        "kumo": kumo,                                                           # 一目の雲に対する終値の位置（2=上 1=中 0=下 -1=不明）
                         "to20": ((close * px["Volume"]).rolling(20).mean() / 1e8).values,   # 売買代金20日平均（億円）
                         "vol20": px["Volume"].rolling(20).mean().values},                   # 出来高20日平均（株）
                        index=px.index)
@@ -207,7 +266,7 @@ def main():
     if ts.LIMIT:
         uni = uni[:ts.LIMIT]
     meta = {u["code"]: u for u in uni}
-    prices = ts.fetch_prices([u["code"] + ".T" for u in uni])
+    prices = fetch_prices([u["code"] + ".T" for u in uni])
     log(f"価格データ十分: {len(prices)}/{len(uni)}")
     H = json.loads(MARGIN_JSON.read_text(encoding="utf-8"))
 
@@ -233,6 +292,7 @@ def main():
     D2 = np.zeros((T, N), dtype=bool)            # 2山型
     DDm = np.full((T, N), np.nan)                # 直近60営業日の高値からの下落率
     DCm = np.full((T, N), np.nan)                # 5MAが25MAを下抜けてからの営業日数
+    KUMO = np.full((T, N), -1, dtype=np.int8)    # 雲に対する位置（2=上 1=中 0=下 -1=不明）
     for j, c in enumerate(codes):
         s = S[c].reindex(cal)
         ADJ[:, j] = s["adj"].values
@@ -245,6 +305,7 @@ def main():
         D2[:, j] = (s["div_two"] == 1).values
         DDm[:, j] = s["dd"].values
         DCm[:, j] = s["dc_ago"].values
+        KUMO[:, j] = s["kumo"].fillna(-1).values.astype(np.int8)
     nA, nB, nC = [(G[-1] == k).sum() for k in (1, 2, 3)]
     log(f"並び（{days[-1]}）: A{nA} B{nB} C{nC}（tenkan と同じ件数になるはず）／押し目の形 {O[-1].sum()}")
 
@@ -406,6 +467,11 @@ def main():
     tm_mon = ([mon_row(tlabel(k), TMK[k], 40) for k in (1, 2, 3, 4)] +
               [mon_row("（参考）押し目候補 全部", M["p"], 40, True), mon_row("（対照）プライム全銘柄", ALL, 40, True)])
     n_after2 = int(after2.sum())
+    # 雲の位置ごと（参考）
+    KL = {2: "雲の上", 1: "雲の中", 0: "雲の下"}
+    tm_kumo = ([raw_row(f"押し目候補 × {KL[q]}", M["p"] & (KUMO == q), loss=True) for q in (2, 1, 0)] +
+               [raw_row(f"　区分 A × {KL[q]}", TMK[1] & (KUMO == q), loss=True) for q in (2, 1, 0)] +
+               [raw_row(f"（対照）プライム全銘柄 × {KL[q]}", ALL & (KUMO == q), True, loss=True) for q in (2, 1, 0)])
     # 区分 × RSIダイバージェンス（印は D・C のときに見るもの、A では見なくてよい、の裏づけ）
     tm_div = []
     for k in (1, 4, 3, 2):
@@ -436,6 +502,7 @@ def main():
         r["div_gap"] = float(DG[last, j]) if np.isfinite(DG[last, j]) else None
         r["div_two"] = bool(D2[last, j])
         r["kbn"] = int(KBN[last, j])
+        r["kumo"] = int(KUMO[last, j])
         r["ratio_back"] = r["sell_back"] = None
         if back:
             w = H["weeks"][back].get(c)
@@ -523,7 +590,7 @@ def main():
                n_lt1=int(LT1[last].sum()), n_clean=int((LT1 & ~BAD)[last].sum()), n_thin=int(THIN[last].sum()),
                picks=picks, excl=excl, meta=meta, raw_rows=raw_rows, beat_rows=beat_rows, loss_rows=loss_rows, cond_rows=cond_rows,
                mon20=mon_rows(20), mon60=mon_rows(60), months=months, oos_rows=oos_rows, n_after=n_after,
-               tm_rows=tm_rows, tm_beat=tm_beat, tm_div=tm_div, tm_oos=tm_oos, tm_mon=tm_mon, n_after2=n_after2,
+               tm_rows=tm_rows, tm_beat=tm_beat, tm_div=tm_div, tm_kumo=tm_kumo, tm_oos=tm_oos, tm_mon=tm_mon, n_after2=n_after2,
                new_rows=new_rows, card={k: card_stat(k) for k in KEYS})
     OUT_HTML.write_text(build_html(ctx), encoding="utf-8")
     try:
@@ -626,7 +693,7 @@ def base_cells(r, meta, div=False):
         f"<td class='code'><a href='https://kabutan.jp/stock/chart?code={r['code']}' target='_blank'>{r['code']}</a></td>",
         f"<td class='name'>{meta['name']}{also}</td>",
         f"<td class='sector'>{meta['sector']}</td>",
-    ] + ([kbn_cell(r)] if div else []) + [
+    ] + ([kbn_cell(r), f"<td class='num'>{ {2: '上', 1: '中', 0: '下'}.get(r.get('kumo', -1), '—') }</td>"] if div else []) + [
         since_cell(r),
         f"<td class='num'>{r['price']:,.0f}</td>",
         f"<td class='num'>{format(r['mcap'], ',.0f') if r.get('mcap') else '-'}</td>",
@@ -666,7 +733,8 @@ def build_html(c):
     mshort = md(c["m_last"])
     def head_base(div):
         return ("<th class='code'>コード</th><th class='name'>銘柄名</th><th>33業種</th>"
-                + ("<th>買いタイミング<br>区分<br><span class='fx'>（A〜D。定義は上の説明）</span></th>" if div else "") +
+                + ("<th>買いタイミング<br>区分<br><span class='fx'>（A〜D。定義は上の説明）</span></th>"
+                   "<th>雲<br><span class='fx'>一目</span></th>" if div else "") +
                 "<th>掲載開始<br><span class='fx'>（載り続けている日数）</span></th><th>株価</th>"
                 "<th>時価総額<br><span class='fx'>（億円）</span></th><th>売買代金<br><span class='fx'>（20日平均・億円）</span></th>"
                 f"<th>制度信用倍率<br><span class='fx'>買残÷売残（{mshort}申込分）</span></th>"
@@ -785,6 +853,7 @@ tr:hover td{{filter:brightness(1.15)}}
 <b>注意3条件</b>（どれか1つでも当たる銘柄は<b>載せない</b>）: ① 売買代金（20日平均）が{THIN_TO:.0f}億円未満　② 売残が20日平均出来高の{DTC_MAX:.0f}日分を超える　③ 規模区分が {SMALL_SIZE}。
 この3つに当たる銘柄は、倍率が1倍未満でもそのあとの成績が全銘柄並みかそれ以下だった（下の表4）。<br>
 <b>RSIダイバージェンス（参考印）</b> ＝ 5MAが25MAを下抜けた日の時点で見た、RSI（{RSI_N}日）の弱気のずれ。<b>高値更新型</b>: 直前{DIV_RECENT}営業日以内に{DIV_LOOK}日高値をつけたのに、そのときの RSI が、それより前の RSI の山より{DIV_GAP:.0f}ポイント以上低い。<b>2山型</b>: 直近2つの山で株価は切り上げ・RSI は切り下げ。載せる・載せないには使わない。<br>
+<b>雲</b>（押し目候補だけ・参考）＝ 一目均衡表（転換線9・基準線26・先行スパン2は52）の雲に対して、終値が 上／中／下 のどこにあるか。成績は表13。<br>
 <b>買いタイミング区分</b>（押し目候補だけ）＝ <b>A</b>: 直近{HIGH_DAYS}営業日の高値から {TM_SHALLOW*100:.0f}〜{TM_DEEP*100:.0f}% 下げていて、かつ 5MAが25MAを下抜けてから{TM_DAYS}営業日目以降／<b>B</b>: 下げが {TM_SHALLOW*100:.0f}% より浅い／<b>C</b>: {TM_DEEP*100:.0f}% 以上下げていて、かつ 下抜けから{TM_DAYS-1}営業日以内（急で深い）／<b>D</b>: それ以外。<span class="prov">{md(TM_RULE_DATE)} までの結果を見てから決めた区分。答え合わせは表9。</span><br>
 <b>計算の土台</b>: 移動平均は配当調整済み終値。株価・売買代金の列は実際の終値。
 <span class="prov">※しきい値はすべて暫定（仮説段階）。注意3条件は 6/16〜8/25 に載った銘柄の60営業日後を見て {rule_md} に決めた。結果を見てから決めた条件なので、過去の成績が良く見えるのは当然。本当の答え合わせは {rule_md} より後に載る銘柄（下の表7）。</span>
@@ -880,6 +949,11 @@ tr:hover td{{filter:brightness(1.15)}}
 <thead><tr><th>表12 区分 × RSIダイバージェンス<br><span class='fx'>印は D・C のときに見る、A では見なくてよい、の裏づけ</span></th><th>延べ<br><span class='fx'>銘柄×日</span></th><th>銘柄数</th>{hz_head_l}</tr></thead>
 <tbody>
 {chr(10).join(c['tm_div'])}
+</tbody></table>
+<table class="t v" style="margin-top:14px">
+<thead><tr><th>表13 雲の位置ごと（参考）<br><span class='fx'>一目均衡表の雲に対する終値の位置</span></th><th>延べ<br><span class='fx'>銘柄×日</span></th><th>銘柄数</th>{hz_head_l}</tr></thead>
+<tbody>
+{chr(10).join(c['tm_kumo'])}
 </tbody></table>
 <div class="note">表12: 「あり」は高値更新型のダイバージェンス。判定なしの銘柄は入れていない。銘柄数が少ない段（とくに C）は目安。</div>
 
