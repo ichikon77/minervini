@@ -14,6 +14,8 @@ margin_all_history.json に蓄積する。margin.html は証券コードを入�
 - 倍率 = 制度信用買残 ÷ 制度信用売残
 - 1未満 = 売り方過多（踏み上げ期待・水色） / 20以上 = 信用買い過熱（赤）
 - データはJSONを margin.html と同時にpush（GitHub Pagesから fetch で読む）
+- 2026-12-08: 推移表に「機関の空売り残高」列と、表の下に機関別の内訳を追加。JPX「空売りの残高に関する情報」
+  （0.5%以上の報告）を jpx_short.py が short_pos/ に蓄積し、margin_short.json に集計する（公表17時ごろ→翌朝8:55の回で入る）
 """
 
 import os
@@ -135,6 +137,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .summary b {{ color: #f8fafc; }}
   .thin-note {{ color: #94a3b8; }}
   tr.split td {{ background: rgba(245,158,11,0.14); color: #fcd34d; font-size: 0.8rem; border-top: 2px solid #f59e0b; border-bottom: 2px solid #f59e0b; }}
+  .sub2 {{ display: block; font-size: 0.72rem; color: #94a3b8; font-weight: 400; }}
+  td.out {{ color: #64748b; }}
   .pos {{ color: #4ade80; }}
   .neg {{ color: #f87171; }}
   .note {{ font-size: 0.78rem; color: #64748b; margin-top: 14px; line-height: 1.8; max-width: 900px; }}
@@ -202,7 +206,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     ・<b>膨張率（÷10営業日中央値／÷50営業日中央値）</b>: その日の倍率 ÷ その日を含む直近10営業日／50営業日の倍率中央値。その銘柄の平常に対してどれだけ膨らんだか（銘柄間で比べられる）。10営業日は「直近2週間で急に動いたか」、50営業日は「2〜3か月の平常から見てどうか」。両方を見ると「短期では膨張、長期では縮んでいたのが戻っただけ」のような違いが読める。<br>
     ・<b>営業日の数え方</b>（2026-10-25 変更）: 2026-09-25 より前の週次データは「申込日（金曜）の値がその週の月〜金に続いた」とみなして営業日に展開してから数える（以前は行数で数えていたため、日次化後に10行＝2週へ縮み、長期の平常と比べられなくなっていた）。履歴の先頭より前に窓がはみ出す場合は出さない。<br>
     ・<b>株式分割</b>: 隣り合う日で制度買残（±4%）と一般買残（±6%）が同じ整数倍（2〜5・10倍）に跳んだら権利落ち日と判定し、黄色の区切り行を入れる（日次データ=2026-09-25以降のみ。週次期間は1系列しか無く実需の振れと区別できないため判定しない）。残高は分割前の株数のまま残す（倍率は株数に依らないので連続して読める）。買残N営業日比だけは分割後株数に揃えて計算。英字コード銘柄（285A等）は2026-09-25以降の日次からの蓄積（旧週次パーサが読めなかったため）。<br>
-    ・買残N営業日比・膨張率は計算値であり売買判定ではない。色付けは信頼度のグレーのみ。履歴が積もった時点で、対照群と比べて事後リターンに差があるかを検証してから判定色を検討する。
+    ・買残N営業日比・膨張率は計算値であり売買判定ではない。色付けは信頼度のグレーのみ。履歴が積もった時点で、対照群と比べて事後リターンに差があるかを検証してから判定色を検討する。<br>
+    ・<b>機関の空売り残高</b>: <a href="https://www.jpx.co.jp/markets/public/short-selling/index.html" style="color:#60a5fa">JPX 空売りの残高に関する情報</a>（発行済み株式の0.5%以上を空売りしている機関の報告、毎営業日17時ごろ公表）を銘柄ごとに合計した株数。下段は発行済みに対する割合と社数。報告は残高が変わった日にしか出ないので、機関ごとに直近の報告を持ち越し、0.5%未満の報告が出たら外す（最後の報告から{stale_days}日を過ぎたものも外す）。<br>
+    　0.5%未満の残高は公表されないため、「-」は空売りゼロの意味ではない。公表は計算日のおよそ2営業日後で、それより新しい行はグレーの持ち越し値（「持越」）。制度信用の売残（主に個人の信用売り）とは別の売りなので、重なりではなく足し合わせて読む。報告者が「個人」の分は名前で区別できず、複数人いる銘柄では少なめに出る。売買判定ではない。
   </p>
   <p class="updated">最終更新: {updated}</p>
 <script>
@@ -264,6 +270,58 @@ async function loadFund() {{
     FUND = {{}};
   }}
   return FUND;
+}}
+
+// 機関の空売り残高（JPX 空売りの残高に関する情報、0.5%以上の報告の合計）。jpx_short.py が margin_short.json を作る。
+// 読めなくても信用残の表は出す（列は「-」になる）
+let SHORT = null;
+async function loadShort() {{
+  if (SHORT !== null) return SHORT;
+  try {{
+    const res = await fetch('margin_short.json?v={short_ver}');
+    SHORT = await res.json();
+  }} catch (e) {{
+    SHORT = {{}};
+  }}
+  return SHORT;
+}}
+// t は「合計が変わった計算日」だけが古い順に入っている → その日（申込日）以前で最後の点を持ち越す
+function shortAt(rec, d) {{
+  if (!rec || !rec.t) return null;
+  let hit = null;
+  for (const x of rec.t) {{ if (x[0] <= d) hit = x; else break; }}
+  return hit;
+}}
+function shortCell(sd, rec, d) {{
+  if (!sd || !sd.codes) return '<td class="calc">-</td>';
+  const x = shortAt(rec, d);
+  if (!x || x[3] === 0) return '<td class="calc">-</td>';
+  const carried = d > sd.latest_calc;   // まだ公表されていない日 → 直前の値の持ち越し
+  return '<td class="calc' + (carried ? ' thin' : '') + '">' + fmt(x[1])
+       + '<span class="sub2">' + x[2].toFixed(2) + '%・' + x[3] + '社' + (carried ? '・持越' : '') + '</span></td>';
+}}
+function shortDetail(code, sd) {{
+  if (!sd || !sd.codes) return '';
+  const md = s => s.slice(5).replace('-', '/');
+  const rec = sd.codes[code];
+  let h = '<h3 style="font-size:0.92rem; color:#cbd5e1; margin:14px 0 6px;">機関の空売り残高の内訳（JPX ' + md(sd.updated) + ' 公表分まで・発行済みの' + sd.publish_min + '%以上）</h3>';
+  const now = rec && rec.now ? rec.now : [], out = rec && rec.out ? rec.out : [];
+  if (!now.length && !out.length) {{
+    return h + '<p class="hint">いま ' + sd.publish_min + '% 以上の報告はありません（' + sd.publish_min + '% 未満の残高は公表されないため、空売りが無いとは限りません）</p>';
+  }}
+  if (now.length) {{
+    const totR = now.reduce((a, x) => a + x[1], 0), totQ = now.reduce((a, x) => a + x[2], 0);
+    h += '<p class="summary">合計 <b>' + totR.toFixed(2) + '%</b>（' + fmt(totQ) + '株・' + now.length + '社）</p>';
+  }}
+  h += '<table><thead><tr><th>空売り者</th><th>残高割合</th><th>残高株数</th><th>計算日</th></tr></thead><tbody>';
+  for (const x of now) {{
+    h += '<tr><td>' + sd.sellers[x[0]] + '</td><td class="ratio">' + x[1].toFixed(2) + '%</td><td>' + fmt(x[2]) + '</td><td class="calc">' + md(x[3]) + '</td></tr>';
+  }}
+  for (const x of out) {{
+    h += '<tr><td class="out">' + sd.sellers[x[0]] + '</td><td class="out">' + sd.publish_min + '%未満に低下（' + x[1].toFixed(2) + '%）</td><td class="out">-</td><td class="out">' + md(x[2]) + '</td></tr>';
+  }}
+  h += '</tbody></table>';
+  return h;
 }}
 
 function fmt(n) {{ return n.toLocaleString('ja-JP'); }}
@@ -342,10 +400,11 @@ async function search() {{
   const out = document.getElementById('result');
   if (!raw) {{ out.innerHTML = ''; return; }}
   out.innerHTML = '<p class="hint">読み込み中...</p>';
-  let data, fund;
+  let data, fund, sd;
   try {{
     data = await loadData();
     fund = await loadFund();
+    sd = await loadShort();
   }} catch (e) {{
     out.innerHTML = '<p class="err">データの読み込みに失敗しました</p>';
     return;
@@ -461,10 +520,11 @@ async function search() {{
       if (latest.thin) s += '　／　<span class="thin-note">売り残僅少（' + fmt(latest.sell) + '株）のため倍率は参考外</span>';
       html += '<p class="summary">' + s + '</p>';
     }}
-    html += '<table><thead><tr><th>申込日</th><th>制度買残</th><th>買残<br><span style="font-weight:400">10営業日比</span></th><th>買残<br><span style="font-weight:400">50営業日比</span></th><th>制度売残</th><th>制度信用倍率</th><th>前期比</th><th>膨張率<br><span style="font-weight:400">÷10営業日中央値</span></th><th>膨張率<br><span style="font-weight:400">÷50営業日中央値</span></th><th>一般売残</th><th>一般買残</th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>申込日</th><th>制度買残</th><th>買残<br><span style="font-weight:400">10営業日比</span></th><th>買残<br><span style="font-weight:400">50営業日比</span></th><th>制度売残</th><th>機関の空売り残高<br><span style="font-weight:400">0.5%以上の合計</span></th><th>制度信用倍率</th><th>前期比</th><th>膨張率<br><span style="font-weight:400">÷10営業日中央値</span></th><th>膨張率<br><span style="font-weight:400">÷50営業日中央値</span></th><th>一般売残</th><th>一般買残</th></tr></thead><tbody>';
+    const srec = sd && sd.codes ? sd.codes[code] : null;
     for (const r of rows) {{
       if (r.none) {{
-        html += '<tr><td>' + r.w.replace(/-/g, '/') + '</td>' + '<td>-</td>'.repeat(10) + '</tr>';
+        html += '<tr><td>' + r.w.replace(/-/g, '/') + '</td>' + '<td>-</td>'.repeat(11) + '</tr>';
         continue;
       }}
       let cls = 'ratio';
@@ -488,13 +548,14 @@ async function search() {{
         if (sp.sellChg !== null) note += '・売残 ' + (sp.sellChg > 0 ? '+' : '') + sp.sellChg.toFixed(1) + '%';
         if (sp.sellChg !== null && r.ratio !== null && sp.prevRatio !== null && r.ratio > sp.prevRatio && sp.sellChg < -5 && Math.abs(sp.buyChg) < 5) note += '（倍率上昇の主因は売り方の減少＝踏み上げ燃料の減少）';
         else if (r.ratio !== null && sp.prevRatio !== null && r.ratio > sp.prevRatio && sp.buyChg > 5) note += '（倍率上昇の主因は買い残の増加）';
-        html += '<tr class="split"><td colspan="11">' + note + '</td></tr>';
+        html += '<tr class="split"><td colspan="12">' + note + '</td></tr>';
       }}
       const thinCls = 'calc' + (r.thin ? ' thin' : '');
       html += '<tr><td>' + r.w.replace(/-/g, '/') + '</td><td>' + fmt(r.buy) + '</td><td class="calc">' + pctStr(r.buyS) + '</td><td class="calc">' + pctStr(r.buyL) + '</td><td>'
-            + fmt(r.sell) + '</td><td class="' + cls + '">' + ratioStr + '</td><td>' + chgStr + '</td><td class="' + thinCls + '">' + expStr(r.expS) + '</td><td class="' + thinCls + '">' + expStr(r.expL) + '</td><td class="calc">' + (r.gsell !== null ? fmt(r.gsell) : '-') + '</td><td class="calc">' + (r.gbuy !== null ? fmt(r.gbuy) : '-') + '</td></tr>';
+            + fmt(r.sell) + '</td>' + shortCell(sd, srec, r.w) + '<td class="' + cls + '">' + ratioStr + '</td><td>' + chgStr + '</td><td class="' + thinCls + '">' + expStr(r.expS) + '</td><td class="' + thinCls + '">' + expStr(r.expL) + '</td><td class="calc">' + (r.gsell !== null ? fmt(r.gsell) : '-') + '</td><td class="calc">' + (r.gbuy !== null ? fmt(r.gbuy) : '-') + '</td></tr>';
     }}
     html += '</tbody></table>';
+    html += shortDetail(code, sd);
   }}
   out.innerHTML = html;
 }}
@@ -504,14 +565,40 @@ async function search() {{
 """
 
 
-def generate_html(hist):
+def update_short():
+    """機関の空売り残高（JPX 空売りの残高に関する情報）を取り込み、margin_short.json を作る。
+    失敗しても信用残のページは出す（列が「-」になるだけ）。返り値 = キャッシュ破り用の公表日"""
+    try:
+        import jpx_short
+        days, _ = jpx_short.update(log)
+        data = jpx_short.write_json(days, log)
+        if data:
+            return data["updated"]
+    except Exception as e:
+        log(f"  空売り残高の取り込みに失敗（信用残のページはそのまま出す）: {e}")
+    # 取り込めなかったときは、前回の出力があればその日付を使う
+    try:
+        with open(os.path.join(SCRIPT_DIR, "margin_short.json"), encoding="utf-8") as f:
+            return json.load(f).get("updated", "0")
+    except Exception:
+        return "0"
+
+
+def generate_html(hist, short_ver="0"):
     weeks = sorted(hist["weeks"])
+    try:
+        import jpx_short
+        stale_days = jpx_short.STALE_DAYS
+    except Exception:
+        stale_days = 120
     html = HTML_TEMPLATE.format(
         updated_date=datetime.date.today().isoformat(),
         updated=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
         n_codes=len(hist["names"]),
         n_weeks=len(weeks),
         latest_week=weeks[-1] if weeks else "0",
+        short_ver=short_ver,
+        stale_days=stale_days,
     )
     path = os.path.join(SCRIPT_DIR, REPORT_HTML)
     with open(path, "w", encoding="utf-8") as f:
@@ -527,9 +614,13 @@ def push_to_github():
     wait_for_git_lock(SCRIPT_DIR)  # 他スクリプトとのgit競合・放置ロック対策
     log("GitHub Pages に公開中...")
     today = datetime.date.today().isoformat()
-    subprocess.run(["git", "-C", SCRIPT_DIR, "add", REPORT_HTML,
-                    "margin_all_history.json", ".gitignore",
-                    "margin_screen.py", "margin_run.bat", "jpx_margin.py"], check=True)
+    files = [REPORT_HTML, "margin_all_history.json", ".gitignore",
+             "margin_screen.py", "margin_run.bat", "jpx_margin.py", "jpx_short.py"]
+    # 機関の空売り残高（2026-12-08〜）: ページ用の集計と、公表月ごとの蓄積。無ければ足さない（git add が失敗して全体が止まるのを防ぐ）
+    for extra in ("margin_short.json", "short_pos"):
+        if os.path.exists(os.path.join(SCRIPT_DIR, extra)):
+            files.append(extra)
+    subprocess.run(["git", "-C", SCRIPT_DIR, "add"] + files, check=True)
     result = subprocess.run(
         ["git", "-C", SCRIPT_DIR, "commit", "-m", "update margin report " + today],
         capture_output=True,
@@ -609,7 +700,8 @@ def main():
         log("データがないためHTMLは生成しません")
         return
 
-    generate_html(hist)
+    short_ver = update_short()
+    generate_html(hist, short_ver)
 
     if "--nopush" in sys.argv:
         log("--nopush 指定のため git push はスキップ")
