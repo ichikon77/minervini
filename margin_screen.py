@@ -555,6 +555,10 @@ async function search() {{
             + fmt(r.sell) + '</td>' + shortCell(sd, srec, r.w) + '<td class="' + cls + '">' + ratioStr + '</td><td>' + chgStr + '</td><td class="' + thinCls + '">' + expStr(r.expS) + '</td><td class="' + thinCls + '">' + expStr(r.expL) + '</td><td class="calc">' + (r.gsell !== null ? fmt(r.gsell) : '-') + '</td><td class="calc">' + (r.gbuy !== null ? fmt(r.gbuy) : '-') + '</td></tr>';
     }}
     html += '</tbody></table>';
+    // ※の凡例（2026-12-16: ※の意味を2回聞かれた。セルのツールチップだけでは伝わらないので、※が出ている銘柄では表のすぐ下に書く）
+    if (rows.some(r => !r.none && r.thin && r.ratio !== null)) {{
+      html += '<p class="hint" style="margin:2px 0 10px">※＝売り残僅少（制度売残が ' + THIN_SELL_ABS.toLocaleString('ja-JP') + '株未満、または買残の1/' + THIN_SELL_RATIO + '未満）。倍率は参考外なので、買残の量と増減を見る。</p>';
+    }}
     html += shortDetail(code, sd);
   }}
   out.innerHTML = html;
