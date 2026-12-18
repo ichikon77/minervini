@@ -1174,6 +1174,19 @@
    "date": "2026-12-08",
    "name": "30年利付国債 (第92回)",
    "url": "https://www.mof.go.jp/jgbs/auction/calendar/nyusatsu/resul20261208.htm"
+  },
+  "https://www.mof.go.jp/jgbs/auction/calendar/nyusatsu/resul20261217.htm": {
+   "bid": 19840.0,
+   "accepted": 5317.0,
+   "low_price": 103.2,
+   "high_yield": 3.525,
+   "avg_price": 103.42,
+   "avg_yield": 3.506,
+   "tenor": "20年",
+   "series": 198,
+   "date": "2026-12-17",
+   "name": "20年利付国債 (第198回)",
+   "url": "https://www.mof.go.jp/jgbs/auction/calendar/nyusatsu/resul20261217.htm"
   }
  },
  "months_done": {
