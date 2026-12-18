@@ -77,3 +77,6 @@ semi_run_log.txt
 semi_log.txt
 semi_post_log.txt
 roei_earnings_cache.json
+# Minervini 買い条件チェックの検証履歴（約4MB・毎日変わる。drafts/minervini_cond_bt のスクリプトで作り直せる）
+minervini_cond_hist.csv.gz
+minervini_cond.json
