@@ -24,6 +24,13 @@ import os
 
 warnings.filterwarnings("ignore")
 
+# 買い条件チェック（6条件）の判定と表（2026-12-19〜）。読み込めなくても従来の表は出す
+try:
+    import minervini_cond as mc
+except Exception as _e:
+    mc = None
+    print("minervini_cond を読み込めません（買い条件チェックの表は出しません）: " + str(_e))
+
 # -----------------------------------------
 # 設定
 # -----------------------------------------
@@ -478,7 +485,9 @@ def detect_vcp(df):
                 extreme_idx   = j
 
     # 末尾時点でトラフ探索中なら進行中トラフを仮登録（形成中の収縮も対象に含める）
+    provisional_trough_idx = None   # まだ反発で確定していない底（買い条件チェックの「押しが進行中」判定用）
     if direction == "trough":
+        provisional_trough_idx = extreme_idx
         if not (troughs and troughs[-1][0] == extreme_idx):
             troughs.append((extreme_idx, float(c[extreme_idx]), float(lo[extreme_idx])))
 
@@ -509,10 +518,12 @@ def detect_vcp(df):
             last_peak = None  # ペアにしたらリセット
 
     # 未マッチのピークが残っていて、当日安値がそのピークより下なら「形成中の収縮」として追加
+    appended_current = False
     if last_peak is not None:
         current_as_trough_depth = (last_peak[1] - lo[-1]) / last_peak[1] * 100
         if current_as_trough_depth >= VCP_MIN_CONTRACTION_PCT:
             contractions.append((last_peak[0], last_peak[1], m - 1, lo[-1], round(current_as_trough_depth, 1)))
+            appended_current = True
 
     if not contractions:
         return no_vcp
@@ -617,7 +628,20 @@ def detect_vcp(df):
         "above_pivot":        above_pivot,
         "above_vcp_high":     above_vcp_high,
         "breakout_alert":     breakout_alert,
+        # 買い条件チェック用（2026-12-19 追加。既存の列には影響しない）
+        "last_trough_iso":    _iso_of(dates, (n - lookback) + valid_contractions[-1][2]),
+        "last_contraction_forming": bool(
+            valid_contractions[-1][2] == provisional_trough_idx
+            or (appended_current and valid_contractions[-1][2] == m - 1)),
     }
+
+
+def _iso_of(dates, real_idx):
+    """日足の位置 → 'YYYY-MM-DD'"""
+    try:
+        return dates[real_idx].strftime("%Y-%m-%d") if 0 <= real_idx < len(dates) else ""
+    except Exception:
+        return ""
 
 # -----------------------------------------
 # VCP スコア管理（前日比較用）
@@ -692,7 +716,20 @@ def update_history(results, history):
 # -----------------------------------------
 # スクリーニング実行
 # -----------------------------------------
-def run_screen(all_data, rs_ratings, names=None):
+def fetch_market_state():
+    """買い条件チェック⑥用: S&P500 が50日線・200日線の上か。取れなければ「−」"""
+    if mc is None:
+        return None
+    try:
+        spx = yf.download("^GSPC", period="2y", auto_adjust=True, progress=False)["Close"]
+        if isinstance(spx, pd.DataFrame):
+            spx = spx.iloc[:, 0]
+        return mc.market_state(spx.dropna())
+    except Exception as e:
+        return {"mark": "-", "date": "", "note": "S&P500 取得失敗: " + str(e)}
+
+
+def run_screen(all_data, rs_ratings, names=None, mkt=None):
     print("[4/5] スクリーニング実行中...")
     results = []
     names = names or {}
@@ -705,7 +742,13 @@ def run_screen(all_data, rs_ratings, names=None):
         if passed:
             record = {"ticker": ticker, "rs_rating": rs, "name": names.get(ticker, ""), **details}
             record.update(calculate_pullback_metrics(record))  # 押し目分析
-            record.update(detect_vcp(df))                      # ★ VCP検出
+            vcp = detect_vcp(df)                               # ★ VCP検出
+            record.update(vcp)
+            if mc is not None:                                 # 買い条件チェック（6条件）
+                try:
+                    record["buy_cond"] = mc.evaluate(df, vcp, mkt)
+                except Exception as e:
+                    print("  買い条件チェック失敗 " + ticker + ": " + str(e))
             results.append(record)
 
     results.sort(key=lambda x: x["rs_rating"], reverse=True)
@@ -756,9 +799,20 @@ def badge(label, cmap):
         'border-radius:4px;font-size:0.78rem;font-weight:600;">{lbl}</span>'
     ).format(bg=c["bg"], fg=c["fg"], lbl=label)
 
-def generate_html(results, output_path, removed_tickers=None):
+def generate_html(results, output_path, removed_tickers=None, data_date="", cond_hist=None):
     date_str = "最終更新: " + datetime.today().strftime("%Y-%m-%d %H:%M")
     count    = len(results)
+    cond_table = ""
+    if mc is not None:
+        try:
+            cond_stats = ""
+            try:
+                cond_stats = mc.stats_html(cond_hist)          # 表の上の「検証中」の枠
+            except Exception as e:
+                print("  検証の枠を作れません: " + str(e))
+            cond_table = mc.table_html(results, data_date, cond_stats)
+        except Exception as e:
+            print("  買い条件チェックの表を作れません: " + str(e))
 
     rows = ""
     for r in results:
@@ -1025,6 +1079,7 @@ def generate_html(results, output_path, removed_tickers=None):
     ★ VCP: Stage=収縮回数(T1-T6) | Vol Cont: T1=収縮期出来高&lt;50日平均, T2+=各収縮期が単調減少<br>
     O'Neil BO: 当日出来高&gt;50日平均×1.5 | Minervini BO: 当日出来高&gt;収縮期間平均×1.5
   </div>
+  {cond_table}
   <p class="updated">Generated: {ts} (v2)</p>
   {removed}
 </body>
@@ -1035,6 +1090,7 @@ def generate_html(results, output_path, removed_tickers=None):
         rows=rows,
         ts=datetime.now().strftime("%Y-%m-%d %H:%M"),
         removed=removed_html,
+        cond_table=cond_table,
     )
 
     with open(output_path, "w", encoding="utf-8") as f:
@@ -1064,7 +1120,10 @@ def push_to_github(report_filename):
     wait_for_git_lock(SCRIPT_DIR)  # 他スクリプトとのgit競合・放置ロック対策
     print("[5/5] GitHub Pages に公開中...")
     today = datetime.today().strftime("%Y-%m-%d")
-    subprocess.run(["git", "-C", SCRIPT_DIR, "add", report_filename, "minervini_name_cache.json"], check=True)
+    files = [report_filename, "minervini_name_cache.json", "minervini_screen_v2.py"]
+    if os.path.exists(os.path.join(SCRIPT_DIR, "minervini_cond.py")):
+        files.append("minervini_cond.py")
+    subprocess.run(["git", "-C", SCRIPT_DIR, "add"] + files, check=True)
     result = subprocess.run(
         ["git", "-C", SCRIPT_DIR, "commit", "-m", "update v2 report " + today],
         capture_output=True,
@@ -1105,7 +1164,12 @@ def main():
     all_data   = download_data(tickers)
     rs_ratings = calc_rs_rating(all_data)
     names      = fetch_names(tickers)
-    results    = run_screen(all_data, rs_ratings, names)
+    mkt        = fetch_market_state()
+    results    = run_screen(all_data, rs_ratings, names, mkt)
+    try:
+        data_date = max(df.index[-1] for df in all_data.values()).strftime("%Y-%m-%d")
+    except Exception:
+        data_date = ""
 
     history = load_history()
     results = update_history(results, history)
@@ -1129,7 +1193,24 @@ def main():
 
     report_filename = "minervini_report_v2.html"
     output_path     = os.path.join(SCRIPT_DIR, report_filename)
-    generate_html(results, output_path, removed_tickers=removed_tickers)
+    cond_hist = None
+    if mc is not None:
+        try:   # 検証の履歴に当日分を足し、騰落がまだ出ていない行を埋める
+            cond_hist = mc.update_history(results, all_data, data_date, os.path.join(SCRIPT_DIR, mc.HIST_NAME))
+            if cond_hist is None:
+                print("  検証の履歴（" + mc.HIST_NAME + "）が無いため、検証の枠は出しません")
+            else:
+                print("  検証の履歴: " + str(len(cond_hist)) + " 行（" + str(cond_hist.d.max()) + " まで）")
+        except Exception as e:
+            print("  検証の履歴を更新できません: " + str(e))
+    generate_html(results, output_path, removed_tickers=removed_tickers, data_date=data_date, cond_hist=cond_hist)
+    if mc is not None:
+        try:
+            mc.save_json(results, os.path.join(SCRIPT_DIR, "minervini_cond.json"), data_date)
+            n6 = sum(1 for r in results if r.get("buy_cond", {}).get("n_ok") == 6)
+            print("  買い条件チェック: 6条件すべて○ " + str(n6) + " 銘柄／⑥相場全体 " + str((mkt or {}).get("mark", "-")))
+        except Exception as e:
+            print("  minervini_cond.json を書けません: " + str(e))
 
     tv_path = os.path.join(SCRIPT_DIR, "txt", "Minervini.txt")
     generate_tradingview_list(results, tv_path)
