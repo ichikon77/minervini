@@ -35,7 +35,7 @@
   "BDX": 0,
   "GWW": 3,
   "ABNB": 3,
-  "EW": 0,
+  "EW": 1,
   "DRI": 3,
   "MO": 2,
   "CHD": 2,
@@ -43,7 +43,7 @@
   "LYV": 1,
   "MRSH": 3,
   "VRSN": 2,
-  "NDAQ": 1,
+  "NDAQ": 2,
   "WELL": 2,
   "A": 3,
   "VLTO": 2,
@@ -60,6 +60,6 @@
   "EXPD": 3,
   "CTAS": 2,
   "TMO": 2,
-  "NDSN": 3,
-  "OMC": 2
+  "OMC": 2,
+  "NDSN": 3
 }
