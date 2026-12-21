@@ -37,6 +37,7 @@ import yfinance as yf
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPORT_HTML = "vix.html"
+CFTC_CACHE = os.path.join(SCRIPT_DIR, "vix_cftc_cache.json")   # CFTC が取れない日のための控え
 
 CFTC_URL = ("https://publicreporting.cftc.gov/resource/6dca-aqww.json"
             "?$where=starts_with(market_and_exchange_names,'E-MINI%20S%26P%20500%20-')"
@@ -86,6 +87,25 @@ def fetch_cftc():
         raise RuntimeError(f"CFTCデータが不足（{len(rows)}週）")
     log(f"  CFTC: {len(rows)}週分（最新 {rows[0][0]} ネット {rows[0][1]:+,}枚）")
     return rows
+
+
+def save_cftc_cache(rows):
+    """取れた CFTC の週次データを控えておく（CFTC が 503 の日に使う。fedwatch の EFFR と同じ考え方）"""
+    try:
+        with open(CFTC_CACHE, "w", encoding="utf-8") as f:
+            json.dump([[rd.isoformat(), n] for rd, n in rows], f)
+    except Exception as e:
+        log(f"  CFTCの控えを保存できなかった: {e}")
+
+
+def load_cftc_cache():
+    try:
+        with open(CFTC_CACHE, encoding="utf-8") as f:
+            rows = [(datetime.date.fromisoformat(d), int(n)) for d, n in json.load(f)]
+        rows.sort(reverse=True)
+        return rows
+    except Exception:
+        return []
 
 
 def cftc_at(rows, date, window=156):
@@ -456,9 +476,14 @@ def make_cards(px, macd, signal, diff, crosses, cftc_rows, K, D):
     zone = ("だまし圏: 踏み上げ警戒 (-15万枚超)" if level == 2 else
             "だまし圏: 踏み上げ要注意 (-9万枚超)" if level == 1 else
             "だまし圏(-9万枚)まで余裕あり")
+    # CFTC が取れず手元の控えも無い日は net が None（2026-09-20・12-20 に {net:+,} で異常終了した）
+    net_txt = f"{net:+,}枚" if net is not None else "-"
+    rd_txt = f"{rd}時点" if rd is not None else "取得できず"
+    if net is None:
+        zone = "CFTCのデータを取得できなかった"
     cards.append(
-        f'    <div class="card"><div class="label">CFTC投機筋ネット（{rd}時点）</div>'
-        f'<div class="value">{net:+,}枚</div>'
+        f'    <div class="card"><div class="label">CFTC投機筋ネット（{rd_txt}）</div>'
+        f'<div class="value">{net_txt}</div>'
         f'<div class="sub">{zone}<br>'
         f'<span title="その時点から遡る3年基準。0%=最ショート">参考: 過去3年パーセンタイル {pct_txt}</span></div></div>')
     if last_kind == "GC" and level == 2:
@@ -591,8 +616,8 @@ def generate_html(px, cftc_rows):
     log(f"HTML出力: {path}")
 
     kind, days, net, pct = state
-    log(f"  現在: {kind}後 {days}日経過 / VIX {float(px['VIX'].iloc[-1]):.2f} / "
-        f"CFTCネット {net:+,}枚 ({pct:.0f}%)")
+    cftc_txt = f"CFTCネット {net:+,}枚 ({pct:.0f}%)" if net is not None else "CFTCネット 取得できず"
+    log(f"  現在: {kind}後 {days}日経過 / VIX {float(px['VIX'].iloc[-1]):.2f} / {cftc_txt}")
 
 
 # -----------------------------------------
@@ -643,9 +668,13 @@ def main():
 
     try:
         cftc_rows = fetch_cftc()
+        save_cftc_cache(cftc_rows)
     except Exception as e:
-        log(f"CFTCの取得に失敗（だまし判定なしで続行）: {e}")
-        cftc_rows = []
+        cftc_rows = load_cftc_cache()
+        if cftc_rows:
+            log(f"CFTCの取得に失敗（前回取れた分で続行。最新 {cftc_rows[0][0]}）: {e}")
+        else:
+            log(f"CFTCの取得に失敗（だまし判定なしで続行）: {e}")
 
     generate_html(px, cftc_rows)
 
