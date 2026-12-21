@@ -64,19 +64,22 @@ def get_sp500_tickers():
         return []
 
 def get_nasdaq100_tickers():
-    try:
-        url    = "https://en.wikipedia.org/wiki/Nasdaq-100"
-        html   = requests.get(url, headers=HEADERS, timeout=15).text
-        tables = pd.read_html(io.StringIO(html))
-        for table in tables:
-            cols = [str(c).lower() for c in table.columns]
-            if "ticker" in cols:
-                col = table.columns[cols.index("ticker")]
-                return [str(t).replace(".", "-") for t in table[col].dropna().tolist()]
-        return []
-    except Exception as e:
-        print("NASDAQ100取得エラー: " + str(e))
-        return []
+    # 2026-12-21: 構成銘柄の表が Wikipedia の「Nasdaq-100」から「List of NASDAQ-100 companies」へ移り、
+    # 旧ページだけを見ていたので 0 件が続いていた（ログ上 159 回）。新ページを先に、旧ページを予備に見る
+    urls = ["https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies",
+            "https://en.wikipedia.org/wiki/Nasdaq-100"]
+    for url in urls:
+        try:
+            html   = requests.get(url, headers=HEADERS, timeout=15).text
+            tables = pd.read_html(io.StringIO(html))
+            for table in tables:
+                cols = [str(c).lower() for c in table.columns]
+                if "ticker" in cols and len(table) >= 80:
+                    col = table.columns[cols.index("ticker")]
+                    return [str(t).replace(".", "-") for t in table[col].dropna().tolist()]
+        except Exception as e:
+            print("NASDAQ100取得エラー: " + str(e))
+    return []
 
 def get_universe():
     print("[1/5] ユニバース取得中...")
