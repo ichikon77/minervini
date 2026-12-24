@@ -9,11 +9,11 @@ S&P500 理論株価 自動記録 → HTML出力 → GitHub Pages公開
    S&P500時系列ページ自体が廃止されたため
 2. 予想PER（週次・金曜更新）: https://www.barrons.com/market-data/stocks/us/pe-yields
    「S&P 500 Index」行の Estimate^（Forward 12 months, Birinyi Associates）
-3. 予想EPS（週次）: https://stock-marketdata.com/eps-nasdaq.html
-   ※2026-09-14変更。9/8のサイト改修で表がPlotlyチャートに置き換わり9/8〜9/14の取得が失敗
-   （9/11の予想EPS 378.12が363.74のまま引き継がれる事故）。現在は
-   time-series/charts/us-indicator-eps-sp500-projected.html のPlotly JSONから
-   「S&P500（予想EPS）」トレース（yはbase64のfloat64）を読む。旧表パースはフォールバックとして残す
+3. 予想EPS（週次）: 自前で計算 = 予想PERが新しくなった日（週の最終取引日）の S&P500終値 ÷ 予想PER
+   ※2026-12-24変更。旧データ源 stock-marketdata.com はチャートのページに人間確認
+   （Cloudflare Turnstile）が入り、12/23・12/24 の取得が失敗。同サイトの予想EPSは
+   「基準日の終値 ÷ Barron's予想PER」と一致していた（履歴で値が変わった106回のうち100回が
+   差0.1%以内）ので、外部サイトから読むのをやめて同じ式で計算する
 
 - PER(予想EPSから) = S&P500終値 ÷ 予想EPS（毎日変動。週最終営業日のみ予想PERと一致）
 - 理論株価 = 予想EPS × [14.62, 16.37, 22.82, 24.00, 26.00]
@@ -36,10 +36,6 @@ import yfinance as yf
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PER_URL = "https://www.barrons.com/market-data/stocks/us/pe-yields"
-EPS_URL = "https://stock-marketdata.com/eps-nasdaq.html"
-# 2026-09-08のサイト改修で上記ページの表がPlotlyチャート(iframe)に置き換わった。
-# データ本体はこの時系列ページのPlotly JSON（x=日付, y=base64のfloat64配列）に埋め込まれている
-EPS_TS_URL = "https://stock-marketdata.com/time-series/charts/us-indicator-eps-sp500-projected.html"
 
 HISTORY_JSON = os.path.join(SCRIPT_DIR, "spriron_history.json")
 REPORT_HTML = "spriron.html"
@@ -164,76 +160,56 @@ def fetch_forward_per():
 
 
 # -----------------------------------------
-# 3. 予想EPS（stock-marketdata, 週次）
+# 3. 予想EPS（自前計算, 週次）
 # -----------------------------------------
-def _decode_plotly_y(yobj):
-    """Plotlyのy配列をfloatリストに。{"dtype":"f8","bdata":"base64"} 形式と素のリスト両対応"""
-    if isinstance(yobj, list):
-        return [float(v) if v is not None else None for v in yobj]
-    if isinstance(yobj, dict) and "bdata" in yobj:
-        import base64, struct
-        raw = base64.b64decode(yobj["bdata"])
-        fmt = {"f8": "d", "f4": "f", "i4": "i", "i8": "q", "i2": "h", "u1": "B"}.get(yobj.get("dtype", "f8"), "d")
-        n = len(raw) // struct.calcsize(fmt)
-        return [float(v) for v in struct.unpack("<" + fmt * n, raw[:n * struct.calcsize(fmt)])]
-    raise ValueError("Plotlyのy配列を解釈できません")
+EPS_JUMP_LIMIT = 0.20   # 直近の予想EPSからこれ以上離れた値は記録しない（終値か予想PERの取り違え対策）
 
 
-def fetch_forward_eps_plotly():
-    """新方式（2026-09-14〜）: 時系列チャートページに埋め込まれたPlotly JSONから
-    「S&P500（予想EPS）」トレースの x(日付)/y(値) を読む。全期間（2017年〜）を返す"""
-    html = fetch_with_retry(EPS_TS_URL)
-    out = {}
-    # トレースごとに name / x / y を拾う（名前は \uXXXX エスケープの可能性があるのでjsonで復号）
-    for m in re.finditer(r'"name":"((?:[^"\\]|\\.)*)"(?:(?!"x":\[).){0,600}?"x":\[((?:[^\]])*)\],"y":(\{[^{}]*\}|\[[^\]]*\])', html, re.S):
-        try:
-            name = json.loads('"' + m.group(1) + '"')
-        except Exception:
-            name = m.group(1)
-        if "予想EPS" not in name or "S&P500" not in name.replace("&amp;", "&"):
-            continue
-        xs = re.findall(r'"(\d{4}-\d{2}-\d{2})', m.group(2))
-        ys = _decode_plotly_y(json.loads(m.group(3)))
-        if not xs or len(xs) != len(ys):
-            raise ValueError(f"Plotlyトレースの長さ不一致 x={len(xs)} y={len(ys)}")
-        for d, v in zip(xs, ys):
-            if v is not None:
-                out[d] = round(v, 2)
-        break
-    if not out:
-        raise ValueError("Plotlyページに『S&P500（予想EPS）』トレースが見つかりません")
-    return out
+def compute_forward_eps(hist, as_of, est, prices_ok):
+    """予想EPS = 予想PERが新しくなった日の S&P500終値 ÷ 予想PER。
+    (記録する日付ISO, 予想EPS) を返す。予想PERが前の取引日から変わっていなければ None（引き継ぎのまま）。
 
-
-def fetch_forward_eps():
-    """{日付ISO: 予想EPS} を返す。新方式（Plotly時系列ページ）→ 旧方式（eps-nasdaq.htmlの表）の順に試す"""
-    try:
-        return fetch_forward_eps_plotly()
-    except Exception as e:
-        log(f"予想EPS 新方式(Plotly)失敗: {e} → 旧方式の表パースを試す")
-    return fetch_forward_eps_table()
-
-
-def fetch_forward_eps_table():
-    """旧方式（〜2026-09-07）: eps-nasdaq.html の表。2026-09-08のサイト改修で表がPlotlyチャートに置き換わり動かなくなった"""
-    html = fetch_with_retry(EPS_URL)
-    text = re.sub(r'<[^>]+>', '|', html)
-    text = re.sub(r'\|+', '|', text)
-    # ヘッダ: 日付|NASDAQ100実績|NASDAQ100予想|S&P500実績|S&P500予想|ラッセル実績|ラッセル予想
-    i = text.find('日付 |NASDAQ100|実績EPS')
-    if i < 0:
-        i = text.find('NASDAQ100|実績EPS')
-    if i < 0:
-        raise ValueError("stock-marketdataのEPS表が見つかりません")
-    seg = text[i:i + 8000]
-    out = {}
-    for m in re.finditer(r'(\d{4}/\d{2}/\d{2})\s*\|\s*([\d,.]+)\s*\|\s*([\d,.]+)\s*\|\s*([\d,.]+)\s*\|\s*([\d,.]+)\s*\|', seg):
-        d = m.group(1).replace('/', '-')
-        sp_forward = float(m.group(5).replace(',', ''))  # 5番目 = S&P500予想EPS
-        out[d] = sp_forward
-    if not out:
-        raise ValueError("S&P500予想EPSが取得できません")
-    return out
+    Barron's のページの日付（as_of）は毎日進むが、予想PERの値が変わるのは週1回（週の最終取引日の引け後）。
+    そこで「値が変わった日」を基準日にする:
+      - 基準日 T = as_of 以前で最後の取引日（as_of が休場日なら直前の取引日）
+      - T の1つ前の取引日に記録されている予想PERと違えば、T の終値で計算する
+      - ただし as_of が月〜水のときに値が変わっていたら、週末の実行が抜けて気づくのが遅れただけなので、
+        前の週の最終取引日の終値で計算する（木曜は、金曜が休場の週の前倒し更新とみなして T を使う）"""
+    if not est or est <= 0:
+        raise ValueError("予想PERが無いので計算できません")
+    if not prices_ok:
+        raise ValueError("株価の取得に失敗したので計算しません（別の日の終値で誤った値を固定しないため）")
+    traded = sorted(d for d in hist if hist[d].get("SP500"))
+    if not traded:
+        raise ValueError("S&P500終値が無いので計算できません")
+    if not as_of:
+        as_of = traded[-1]
+    a = datetime.date.fromisoformat(as_of)
+    if not hist.get(as_of, {}).get("SP500"):
+        # 終値が確定する時刻（fetch_prices と同じ: 翌日 6:15）より前なら、休場日ではなく「まだ無い」だけ
+        confirmed = datetime.datetime.combine(a, datetime.time()) + datetime.timedelta(days=1, hours=6, minutes=15)
+        if a.weekday() < 5 and datetime.datetime.now() < confirmed:
+            raise ValueError(f"基準日 {as_of} の終値がまだ確定していません")
+    upto = [d for d in traded if d <= as_of]
+    if len(upto) < 2:
+        return None
+    t, before = upto[-1], upto[-2]
+    if (a - datetime.date.fromisoformat(t)).days > 4:
+        raise ValueError(f"基準日 {as_of} の直前の取引日が遠すぎます（{t}）")
+    prev_per = hist[before].get("予想PER")
+    if prev_per is None or prev_per == est:
+        return None
+    base = t
+    if a.weekday() <= 2:
+        monday = (a - datetime.timedelta(days=a.weekday())).isoformat()
+        last_week = [d for d in traded if d < monday]
+        if last_week:
+            base = last_week[-1]
+    eps = round(hist[base]["SP500"] / est, 2)
+    prev = [hist[d]["予想EPS"] for d in sorted(hist) if d < base and hist[d].get("予想EPS")]
+    if prev and abs(eps / prev[-1] - 1) > EPS_JUMP_LIMIT:
+        raise ValueError(f"異常値スキップ: {eps}（{base} 終値 ÷ {est}。直近値 {prev[-1]} から{EPS_JUMP_LIMIT:.0%}超乖離）")
+    return base, eps
 
 
 # -----------------------------------------
@@ -377,7 +353,7 @@ HTML_HEAD = """<!DOCTYPE html>
     <a href="kasetsu.html" style="border-color:#94a3b8">仮説検証</a>
   </nav>
   <h1>S&P500 理論株価（予想PER・予想EPS）</h1>
-  <p class="subtitle">最終更新: {updated} | 株価: Yahoo Finance (^GSPC) / 予想PER: Barron's (Birinyi, 金曜更新) / 予想EPS: stock-marketdata.com</p>
+  <p class="subtitle">最終更新: {updated} | 株価: Yahoo Finance (^GSPC) / 予想PER: Barron's (Birinyi, 金曜更新) / 予想EPS: S&amp;P500終値÷予想PER</p>
   <div class="legend">
     <span class="chip" style="background:rgba(14,116,144,0.55); color:#a5f3fc">現値のすぐ下の理論株価</span>
     <span class="chip" style="background:rgba(190,60,60,0.4); color:#fecaca">現値のすぐ上の理論株価</span>
@@ -406,13 +382,13 @@ HTML_HEAD = """<!DOCTYPE html>
     ・S&amp;P500列の<span style="background:rgba(56,189,248,0.22); padding:1px 6px; color:#bae6fd">薄水色</span> = その月の最安値（前月最安値=攻防の分岐点）。<br>
     ・<b>2001年7月からの実績（接近149回）</b>: 前月最安値に接近（+1.5%以内）した場合、サポート成功（割れず+2%以上反発）<b>30%</b>、10日以内に割れたのは<b>62%</b>（もみ合い8%）。<br>
     ・<b>割れた後に「さらに5%以上沈む」確率は通常時の約1.5倍</b>（通常18%→割れ後28%、割れ109回の実績）。参考: 日経平均は約1.4倍（29%→41%）。<br>
+    ・予想EPS = 予想PERが更新された日のS&amp;P500終値 ÷ 予想PER(Barron's)。<br>
     ・理論株価 = 予想EPS × 各PER。現値を挟む2セルに色が付く（水色=すぐ下、薄赤=すぐ上）。<br>
     ・PER基準: 14.62=コロナショック底(2020/3/16)、16.37=ハイテク株底入れ(2022/10/10)、22.82=コロナ直前(2020/3/18)、24=かなり高い、26=過去最高水準。<br>
     ・予想PER(Barron's)と予想EPSは週1回（金曜）更新。平日は直近値を引き継ぐため、「PER:予想EPSから」と「予想PER」が一致するのは週次更新日のみ（黄色表示）。<br>
     ・<span style="color:#f87171">※引き継ぎ値</span> = データ源の取得に3日連続で失敗、または8日以上値が変わっていないセル。引き継ぎは正常動作だが、この印が出たら外部サイトの改修で止まっている可能性が高い（2026年9月に予想EPSの表がチャートに置き換わり、6日間気づかず引き継いだ事故から追加）。印にマウスを乗せると理由と元の値の日付。<br>
     ・<a href="{price_url}" style="color:#60a5fa">S&P500株価 (Yahoo Finance ^GSPC)</a> /
-    <a href="{per_url}" style="color:#60a5fa">Barron's P/E &amp; Yields</a> /
-    <a href="{eps_url}" style="color:#60a5fa">stock-marketdata 予想EPS</a>
+    <a href="{per_url}" style="color:#60a5fa">Barron's P/E &amp; Yields</a>
   </p>
   <p class="updated">最終更新: {updated}</p>
 </body>
@@ -540,7 +516,6 @@ def generate_html(hist):
         rows="\n".join(rows),
         price_url="https://finance.yahoo.com/quote/%5EGSPC/",
         per_url=PER_URL,
-        eps_url=EPS_URL,
         updated=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
     )
     path = os.path.join(SCRIPT_DIR, REPORT_HTML)
@@ -592,6 +567,8 @@ def main():
 
     hist = load_history()
     errors = []
+    prices_ok = False
+    per_as_of, per_est = None, None
 
     # 1. 株価（日次）
     try:
@@ -613,6 +590,7 @@ def main():
                 hist[d]["SP500"] = close
                 ref = close
         log(f"株価: {len(prices)}日分取得（新規{added}日）")
+        prices_ok = True
     except Exception as e:
         errors.append(f"株価: {e}")
         log(f"エラー: 株価取得失敗: {e}")
@@ -621,6 +599,7 @@ def main():
     try:
         as_of, est = fetch_forward_per()
         log(f"予想PER: {est}（基準日 {as_of}）")
+        per_as_of, per_est = as_of, est
         if as_of and as_of in hist:
             hist[as_of]["予想PER"] = est
         elif as_of:
@@ -634,26 +613,17 @@ def main():
         errors.append(f"予想PER: {e}")
         log(f"エラー: 予想PER取得失敗: {e}")
 
-    # 3. 予想EPS（週次）
+    # 3. 予想EPS（週次）= 基準日の終値 ÷ 予想PER（2026-12-24〜 自前計算）
     try:
-        eps_map = fetch_forward_eps()
-        log(f"予想EPS: {len(eps_map)}週分取得（最新 {max(eps_map)}: {eps_map[max(eps_map)]}）")
-        # 新方式は2017年以降の全期間を返すので、履歴の開始日より前は取り込まない（株価の無い行を作らない）
-        hist_start = min(hist) if hist else "2025-01-01"
-        recent_cut = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
-        for d, v in eps_map.items():
-            if d < hist_start:
-                continue
-            if d in hist:
-                hist[d]["予想EPS"] = v
-            elif d >= recent_cut:
-                # 直近1週間で株価がまだ無い日（金曜のEPSを土曜に取る等）だけ株価なし行を作る
-                hist[d] = {"SP500": None, "予想EPS": v}
-            else:
-                # 過去の休場日付きEPS（例: グッドフライデー）は直前の取引日に紐付け、株価なし行を作らない
-                prev = max((x for x in hist if x < d and hist[x].get("SP500")), default=None)
-                if prev and hist[prev].get("予想EPS") is None:
-                    hist[prev]["予想EPS"] = v
+        if per_est is None:
+            raise ValueError("予想PERが取得できなかったので計算できません")
+        res = compute_forward_eps(hist, per_as_of, per_est, prices_ok)
+        if res is None:
+            log("予想EPS: 予想PERが前の取引日と同じなので直近値を引き継ぎ")
+        else:
+            d, eps = res
+            hist[d]["予想EPS"] = eps
+            log(f"予想EPS: {eps}（{d} 終値 {hist[d]['SP500']} ÷ 予想PER {per_est}）")
     except Exception as e:
         errors.append(f"予想EPS: {e}")
         log(f"エラー: 予想EPS取得失敗: {e}")
