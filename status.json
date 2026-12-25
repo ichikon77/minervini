@@ -1,46 +1,25 @@
 {
- "generated": "2026-12-24 23:00:02",
+ "generated": "2026-12-25 09:20:14",
  "note": "自宅PCの各ログの末尾から作った稼働状況。state: error=push最終失敗・認証・異常終了 / warn=ロック・取得失敗 / quiet=80時間以上更新なし / ok / idle=14日以上更新なし。counts と errors は直近26時間ぶん（時刻の無いログは最後の実行ぶん）。updated_within_26h が極端に少ない日は、PCが止まっていた疑い。",
  "summary": {
   "error": 0,
-  "warn": 2,
+  "warn": 1,
   "quiet": 1,
-  "ok": 37,
+  "ok": 38,
   "idle": 3,
   "updated_within_26h": 39
  },
  "attention": [
-  "roei_log.txt",
   "spriron_log.txt"
  ],
  "logs": [
   {
-   "log": "roei_log.txt",
-   "updated": "2026-12-24 22:01",
-   "age_hours": 1.0,
-   "last_line_time": "2026-12-24 22:01:22",
-   "last_done": "2026-12-24 22:01:22",
-   "window_lines": 538,
-   "done_in_window": true,
-   "counts": {
-    "fetch": 5
-   },
-   "errors": [
-    "[2026-12-23 22:00:04]   ニュース取得失敗 [情報漏えい 発表]: HTTP Error 429: Too Many Requests",
-    "[2026-12-23 22:00:17]   報道初出の取得失敗 大林組: HTTP Error 429: Too Many Requests",
-    "[2026-12-23 22:00:58]   話題度の取得失敗 明光ネットワークジャパン: HTTP Error 429: Too Many Requests",
-    "[2026-12-23 22:00:59]   話題度の取得失敗 コナミ: HTTP Error 429: Too Many Requests",
-    "[2026-12-23 22:01:00]   話題度の取得失敗 ベーシック: HTTP Error 429: Too Many Requests"
-   ],
-   "state": "warn"
-  },
-  {
    "log": "spriron_log.txt",
-   "updated": "2026-12-24 20:59",
-   "age_hours": 2.0,
-   "last_line_time": "2026-12-24 20:59:49",
-   "last_done": "2026-12-24 20:59:49",
-   "window_lines": 33,
+   "updated": "2026-12-25 08:15",
+   "age_hours": 1.1,
+   "last_line_time": "2026-12-25 08:15:10",
+   "last_done": "2026-12-25 08:15:10",
+   "window_lines": 48,
    "done_in_window": true,
    "counts": {
     "fetch": 2
@@ -54,7 +33,7 @@
   {
    "log": "margin_weekly_log.txt",
    "updated": "2026-12-19 08:16",
-   "age_hours": 134.7,
+   "age_hours": 145.1,
    "last_line_time": "2026-12-19 08:16:52",
    "last_done": "2026-12-19 08:16:39",
    "window_lines": 0,
@@ -63,48 +42,48 @@
   },
   {
    "log": "buffett_log.txt",
-   "updated": "2026-12-24 08:50",
-   "age_hours": 14.2,
-   "last_line_time": "2026-12-24 08:50:11",
-   "last_done": "2026-12-24 08:50:11",
-   "window_lines": 15,
+   "updated": "2026-12-25 08:50",
+   "age_hours": 0.5,
+   "last_line_time": "2026-12-25 08:50:11",
+   "last_done": "2026-12-25 08:50:11",
+   "window_lines": 29,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "calendar_log.txt",
-   "updated": "2026-12-24 07:55",
-   "age_hours": 15.1,
-   "last_line_time": "2026-12-24 07:55:08",
-   "last_done": "2026-12-24 07:55:08",
-   "window_lines": 14,
+   "updated": "2026-12-25 07:55",
+   "age_hours": 1.4,
+   "last_line_time": "2026-12-25 07:55:06",
+   "last_done": "2026-12-25 07:55:06",
+   "window_lines": 27,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "cpi_log.txt",
-   "updated": "2026-12-24 08:30",
-   "age_hours": 14.5,
-   "last_line_time": "2026-12-24 08:30:12",
-   "last_done": "2026-12-24 08:30:12",
-   "window_lines": 15,
+   "updated": "2026-12-25 08:30",
+   "age_hours": 0.8,
+   "last_line_time": "2026-12-25 08:30:10",
+   "last_done": "2026-12-25 08:30:10",
+   "window_lines": 29,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "cramer_log.txt",
-   "updated": "2026-12-24 08:51",
-   "age_hours": 14.1,
-   "last_line_time": "2026-12-24 08:51:37",
-   "last_done": "2026-12-24 08:51:37",
-   "window_lines": 51,
+   "updated": "2026-12-25 08:51",
+   "age_hours": 0.5,
+   "last_line_time": "2026-12-25 08:51:28",
+   "last_done": "2026-12-25 08:51:28",
+   "window_lines": 101,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "daikin_log.txt",
    "updated": "2026-12-24 18:20",
-   "age_hours": 4.7,
+   "age_hours": 15.0,
    "last_line_time": "2026-12-24 18:20:17",
    "last_done": "2026-12-24 18:20:17",
    "window_lines": 13,
@@ -113,28 +92,28 @@
   },
   {
    "log": "fedwatch_log.txt",
-   "updated": "2026-12-24 08:25",
-   "age_hours": 14.6,
-   "last_line_time": "2026-12-24 08:25:11",
-   "last_done": "2026-12-24 08:25:11",
-   "window_lines": 23,
+   "updated": "2026-12-25 08:25",
+   "age_hours": 0.9,
+   "last_line_time": "2026-12-25 08:25:10",
+   "last_done": "2026-12-25 08:25:10",
+   "window_lines": 45,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "flow_log.txt",
-   "updated": "2026-12-24 08:20",
-   "age_hours": 14.7,
-   "last_line_time": "2026-12-24 08:20:12",
-   "last_done": "2026-12-24 08:20:12",
-   "window_lines": 13,
+   "updated": "2026-12-25 08:20",
+   "age_hours": 1.0,
+   "last_line_time": "2026-12-25 08:20:12",
+   "last_done": "2026-12-25 08:20:12",
+   "window_lines": 25,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "fx_corr_log.txt",
    "updated": "2026-12-24 20:11",
-   "age_hours": 2.8,
+   "age_hours": 13.2,
    "last_line_time": "2026-12-24 20:11:03",
    "last_done": "2026-12-24 20:11:03",
    "window_lines": 49,
@@ -144,7 +123,7 @@
   {
    "log": "gaikoku_log.txt",
    "updated": "2026-12-24 19:10",
-   "age_hours": 3.8,
+   "age_hours": 14.2,
    "last_line_time": "2026-12-24 19:10:10",
    "last_done": "2026-12-24 19:10:10",
    "window_lines": 16,
@@ -154,7 +133,7 @@
   {
    "log": "haitou_log2.txt",
    "updated": "2026-12-24 19:20",
-   "age_hours": 3.7,
+   "age_hours": 14.0,
    "last_line_time": null,
    "last_done": "2026-12-24 19:20（ログ更新時刻）",
    "window_lines": 1579,
@@ -163,18 +142,18 @@
   },
   {
    "log": "insider_log.txt",
-   "updated": "2026-12-24 08:41",
-   "age_hours": 14.3,
-   "last_line_time": "2026-12-24 08:41:58",
-   "last_done": "2026-12-24 08:41:58",
-   "window_lines": 30,
+   "updated": "2026-12-25 08:42",
+   "age_hours": 0.6,
+   "last_line_time": "2026-12-25 08:42:18",
+   "last_done": "2026-12-25 08:42:18",
+   "window_lines": 59,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "jpminervini_log.txt",
    "updated": "2026-12-24 18:32",
-   "age_hours": 4.5,
+   "age_hours": 14.8,
    "last_line_time": null,
    "last_done": "2026-12-24 18:32（ログ更新時刻）",
    "window_lines": 59,
@@ -184,7 +163,7 @@
   {
    "log": "jukyu_log.txt",
    "updated": "2026-12-24 18:02",
-   "age_hours": 5.0,
+   "age_hours": 15.3,
    "last_line_time": "2026-12-24 18:02:57",
    "last_done": "2026-12-24 18:02:57",
    "window_lines": 34,
@@ -193,32 +172,32 @@
   },
   {
    "log": "kabuchiwa_post_log.txt",
-   "updated": "2026-12-24 15:45",
-   "age_hours": 7.2,
-   "last_line_time": "2026-12-24 15:45:31",
+   "updated": "2026-12-25 07:18",
+   "age_hours": 2.0,
+   "last_line_time": "2026-12-25 07:18:27",
    "last_done": null,
    "last_post": {
-    "time": "2026-12-24 07:18:26",
-    "url": "https://x.com/kabuchiwa/status/2135862621266157766"
+    "time": "2026-12-25 07:18:23",
+    "url": "https://x.com/kabuchiwa/status/2136224995332534684"
    },
-   "window_lines": 19,
+   "window_lines": 20,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "kanryu_log.txt",
-   "updated": "2026-12-24 09:20",
-   "age_hours": 13.7,
-   "last_line_time": "2026-12-24 09:20:13",
-   "last_done": "2026-12-24 09:20:13",
-   "window_lines": 21,
+   "updated": "2026-12-25 09:20",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-25 09:20:14",
+   "last_done": "2026-12-25 09:20:14",
+   "window_lines": 41,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "karauri_log.txt",
    "updated": "2026-12-24 19:20",
-   "age_hours": 3.7,
+   "age_hours": 14.0,
    "last_line_time": "2026-12-24 19:20:07",
    "last_done": "2026-12-24 19:20:07",
    "window_lines": 14,
@@ -228,7 +207,7 @@
   {
    "log": "kazami_log.txt",
    "updated": "2026-12-24 16:30",
-   "age_hours": 6.5,
+   "age_hours": 16.8,
    "last_line_time": "2026-12-24 16:30:03",
    "last_done": "2026-12-20 09:50:39",
    "last_post": {
@@ -242,7 +221,7 @@
   {
    "log": "kijitsu_log.txt",
    "updated": "2026-12-24 19:40",
-   "age_hours": 3.3,
+   "age_hours": 13.7,
    "last_line_time": "2026-12-24 19:40:50",
    "last_done": "2026-12-24 19:40:50",
    "window_lines": 45,
@@ -252,7 +231,7 @@
   {
    "log": "kijitsu_us_log.txt",
    "updated": "2026-12-24 20:03",
-   "age_hours": 2.9,
+   "age_hours": 13.3,
    "last_line_time": "2026-12-24 20:03:54",
    "last_done": "2026-12-24 20:03:54",
    "window_lines": 33,
@@ -261,40 +240,40 @@
   },
   {
    "log": "kinri_log.txt",
-   "updated": "2026-12-24 08:35",
-   "age_hours": 14.4,
-   "last_line_time": "2026-12-24 08:35:14",
-   "last_done": "2026-12-24 08:35:14",
-   "window_lines": 18,
+   "updated": "2026-12-25 08:35",
+   "age_hours": 0.7,
+   "last_line_time": "2026-12-25 08:35:14",
+   "last_done": "2026-12-25 08:35:14",
+   "window_lines": 35,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "log_v2.txt",
-   "updated": "2026-12-24 08:05",
-   "age_hours": 14.9,
+   "updated": "2026-12-25 08:05",
+   "age_hours": 1.2,
    "last_line_time": null,
-   "last_done": "2026-12-24 08:05（ログ更新時刻）",
+   "last_done": "2026-12-25 08:05（ログ更新時刻）",
    "window_lines": 20,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "margin_log.txt",
-   "updated": "2026-12-24 16:40",
-   "age_hours": 6.3,
-   "last_line_time": "2026-12-24 16:40:50",
-   "last_done": "2026-12-24 16:40:50",
-   "window_lines": 32,
+   "updated": "2026-12-25 08:55",
+   "age_hours": 0.4,
+   "last_line_time": "2026-12-25 08:55:11",
+   "last_done": "2026-12-25 08:55:11",
+   "window_lines": 47,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "push_log.txt",
-   "updated": "2026-12-24 21:00",
-   "age_hours": 2.0,
+   "updated": "2026-12-24 23:00",
+   "age_hours": 10.3,
    "last_line_time": null,
-   "last_done": "2026-12-24 21:00（ログ更新時刻）",
+   "last_done": "2026-12-24 23:00（ログ更新時刻）",
    "window_lines": 6,
    "done_in_window": true,
    "state": "ok"
@@ -302,7 +281,7 @@
   {
    "log": "riron_log.txt",
    "updated": "2026-12-24 20:00",
-   "age_hours": 3.0,
+   "age_hours": 13.3,
    "last_line_time": "2026-12-24 20:00:09",
    "last_done": "2026-12-24 20:00:09",
    "window_lines": 15,
@@ -310,9 +289,19 @@
    "state": "ok"
   },
   {
+   "log": "roei_log.txt",
+   "updated": "2026-12-24 22:01",
+   "age_hours": 11.3,
+   "last_line_time": "2026-12-24 22:01:22",
+   "last_done": "2026-12-24 22:01:22",
+   "window_lines": 273,
+   "done_in_window": true,
+   "state": "ok"
+  },
+  {
    "log": "saitei_log.txt",
    "updated": "2026-12-24 17:30",
-   "age_hours": 5.5,
+   "age_hours": 15.8,
    "last_line_time": "2026-12-24 17:30:08",
    "last_done": "2026-12-24 17:30:08",
    "window_lines": 16,
@@ -322,7 +311,7 @@
   {
    "log": "semi_log.txt",
    "updated": "2026-12-24 18:01",
-   "age_hours": 5.0,
+   "age_hours": 15.3,
    "last_line_time": "2026-12-24 18:01:06",
    "last_done": "2026-12-24 18:01:06",
    "window_lines": 13,
@@ -332,7 +321,7 @@
   {
    "log": "semi_post_log.txt",
    "updated": "2026-12-24 18:01",
-   "age_hours": 5.0,
+   "age_hours": 15.3,
    "last_line_time": "2026-12-24 18:01:15",
    "last_done": null,
    "last_post": {
@@ -346,7 +335,7 @@
   {
    "log": "semi_run_log.txt",
    "updated": "2026-12-24 18:01",
-   "age_hours": 5.0,
+   "age_hours": 15.3,
    "last_line_time": "2026-12-24 18:01:15",
    "last_done": "2026-12-24 18:01:06",
    "last_post": {
@@ -360,7 +349,7 @@
   {
    "log": "shinyou_log.txt",
    "updated": "2026-12-24 18:40",
-   "age_hours": 4.3,
+   "age_hours": 14.7,
    "last_line_time": "2026-12-24 18:40:08",
    "last_done": "2026-12-24 18:40:08",
    "window_lines": 14,
@@ -370,7 +359,7 @@
   {
    "log": "shutai_log.txt",
    "updated": "2026-12-24 18:50",
-   "age_hours": 4.2,
+   "age_hours": 14.5,
    "last_line_time": "2026-12-24 18:50:07",
    "last_done": "2026-12-24 18:50:07",
    "window_lines": 14,
@@ -380,7 +369,7 @@
   {
    "log": "sns_log.txt",
    "updated": "2026-12-24 19:50",
-   "age_hours": 3.2,
+   "age_hours": 13.5,
    "last_line_time": "2026-12-24 19:50:13",
    "last_done": "2026-12-24 19:50:13",
    "window_lines": 16,
@@ -390,7 +379,7 @@
   {
    "log": "tenkan_log.txt",
    "updated": "2026-12-24 18:01",
-   "age_hours": 5.0,
+   "age_hours": 15.3,
    "last_line_time": "2026-12-24 18:01:18",
    "last_done": null,
    "window_lines": 35,
@@ -400,7 +389,7 @@
   {
    "log": "totan_log.txt",
    "updated": "2026-12-24 18:10",
-   "age_hours": 4.8,
+   "age_hours": 15.2,
    "last_line_time": "2026-12-24 18:10:11",
    "last_done": "2026-12-24 18:10:11",
    "window_lines": 14,
@@ -410,7 +399,7 @@
   {
    "log": "touraku_log.txt",
    "updated": "2026-12-24 19:10",
-   "age_hours": 3.8,
+   "age_hours": 14.2,
    "last_line_time": "2026-12-24 19:10:06",
    "last_done": "2026-12-24 19:10:06",
    "window_lines": 14,
@@ -419,18 +408,18 @@
   },
   {
    "log": "vix_log.txt",
-   "updated": "2026-12-24 08:45",
-   "age_hours": 14.2,
-   "last_line_time": "2026-12-24 08:45:11",
-   "last_done": "2026-12-24 08:45:11",
-   "window_lines": 15,
+   "updated": "2026-12-25 08:45",
+   "age_hours": 0.6,
+   "last_line_time": "2026-12-25 08:45:10",
+   "last_done": "2026-12-25 08:45:10",
+   "window_lines": 29,
    "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "weekend_post_log.txt",
    "updated": "2026-12-24 16:30",
-   "age_hours": 6.5,
+   "age_hours": 16.8,
    "last_line_time": "2026-12-24 16:30:03",
    "last_done": null,
    "last_post": {
@@ -443,13 +432,13 @@
   },
   {
    "log": "yorimae_log.txt",
-   "updated": "2026-12-24 15:45",
-   "age_hours": 7.2,
-   "last_line_time": "2026-12-24 15:45:31",
-   "last_done": "2026-12-24 15:45:30",
+   "updated": "2026-12-25 07:18",
+   "age_hours": 2.0,
+   "last_line_time": "2026-12-25 07:18:27",
+   "last_done": "2026-12-25 07:18:19",
    "last_post": {
-    "time": "2026-12-24 07:18:26",
-    "url": "https://x.com/kabuchiwa/status/2135862621266157766"
+    "time": "2026-12-25 07:18:23",
+    "url": "https://x.com/kabuchiwa/status/2136224995332534684"
    },
    "window_lines": 77,
    "done_in_window": true,
@@ -458,19 +447,19 @@
   {
    "log": "haitou_log.txt",
    "updated": "2026-05-09 14:29",
-   "age_hours": 5504.5,
+   "age_hours": 5514.8,
    "state": "idle"
   },
   {
    "log": "log.txt",
    "updated": "2026-07-05 14:23",
-   "age_hours": 4136.6,
+   "age_hours": 4146.9,
    "state": "idle"
   },
   {
    "log": "roei_post_log.txt",
    "updated": "2026-11-15 19:34",
-   "age_hours": 939.4,
+   "age_hours": 949.8,
    "state": "idle"
   }
  ]
