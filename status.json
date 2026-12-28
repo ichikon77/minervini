@@ -1,18 +1,34 @@
 {
- "generated": "2026-12-28 09:54:55",
+ "generated": "2026-12-28 09:55:03",
  "note": "自宅PCの各ログの末尾から作った稼働状況。state: error=push最終失敗・認証・異常終了 / warn=ロック・取得失敗 / quiet=80時間以上更新なし / ok / idle=14日以上更新なし。counts と errors は直近26時間ぶん（時刻の無いログは最後の実行ぶん）。updated_within_26h が極端に少ない日は、PCが止まっていた疑い。",
  "summary": {
   "error": 0,
-  "warn": 3,
+  "warn": 19,
   "quiet": 0,
-  "ok": 37,
+  "ok": 21,
   "idle": 3,
-  "updated_within_26h": 11
+  "updated_within_26h": 34
  },
  "attention": [
   "buffett_log.txt",
+  "cpi_log.txt",
+  "cramer_log.txt",
+  "daikin_log.txt",
+  "fedwatch_log.txt",
+  "flow_log.txt",
+  "haitou_log2.txt",
+  "jpminervini_log.txt",
+  "jukyu_log.txt",
+  "kazami_log.txt",
+  "kijitsu_us_log.txt",
+  "kinri_log.txt",
   "margin_log.txt",
-  "totan_log.txt"
+  "saitei_log.txt",
+  "sns_log.txt",
+  "spriron_log.txt",
+  "tenkan_log.txt",
+  "totan_log.txt",
+  "vix_log.txt"
  ],
  "logs": [
   {
@@ -32,9 +48,193 @@
    "state": "warn"
   },
   {
+   "log": "cpi_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
+   "last_done": "2026-12-25 08:30:10",
+   "window_lines": 3,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:57] エラー: データの取得に失敗しました: <urlopen error [Errno 11001] getaddrinfo failed>"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "cramer_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
+   "last_done": "2026-12-25 08:51:28",
+   "window_lines": 3,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:57]   #1580: 取得失敗 <urlopen error [Errno 11001] getaddrinfo failed>"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "daikin_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:55",
+   "last_done": "2026-12-25 18:20:16",
+   "window_lines": 3,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:55]   取得失敗 (1/5): HTTPSConnectionPool(host='finance.yahoo.co.jp', port=443): Max retries exceeded with url: /stocks/ranking/tradingValueHigh?market=all&term=daily (Caused by NameResolutionError(\"HTTPSCo"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "fedwatch_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:58",
+   "last_done": "2026-12-25 08:25:10",
+   "window_lines": 26,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:58] エラー: 取得できた限月が少なすぎます（0本）"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "flow_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:58",
+   "last_done": "2026-12-25 08:20:12",
+   "window_lines": 150,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:58] エラー: 取得テーマが少なすぎます（0件）"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "haitou_log2.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": null,
+   "last_done": null,
+   "window_lines": 5,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 2
+   },
+   "errors": [
+    "TOPIX取得エラー: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx (Caused by NameResolutionError(\"HTTPSConnection(host='www",
+    "ERROR: ユニバース取得失敗"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "jpminervini_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": null,
+   "last_done": null,
+   "window_lines": 5,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 2
+   },
+   "errors": [
+    "TOPIX取得エラー: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx (Caused by NameResolutionError(\"HTTPSConnection(host='www",
+    "ERROR: ユニバース取得失敗"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "jukyu_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:59",
+   "last_done": "2026-12-25 18:08:10",
+   "window_lines": 4,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 3
+   },
+   "errors": [
+    "[2026-12-28 09:54:59] ユニバース取得失敗 https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statis",
+    "[2026-12-28 09:54:59] ユニバース取得失敗 https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statist",
+    "ユニバース取得失敗: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls (Caused by NameResolutionError(\"HTTPSConnection(host='www.j"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "kazami_log.txt",
+   "updated": "2026-12-28 09:55",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:55:02",
+   "last_done": "2026-12-20 09:50:39",
+   "last_post": {
+    "time": "2026-12-23 16:30:08",
+    "url": "https://x.com/kabuchiwa/status/2135639074295918730"
+   },
+   "window_lines": 1017,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:55:02] エラー: 株価が十分に取れませんでした → 更新しません"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "kijitsu_us_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
+   "last_done": "2026-12-25 20:00:33",
+   "window_lines": 9,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:57] S&P500取得エラー: HTTPSConnectionPool(host='en.wikipedia.org', port=443): Max retries exceeded with url: /wiki/List_of_S%26P_500_companies (Caused by NameResolutionError(\"HTTPSConnection(host='en.wikiped"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "kinri_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
+   "last_done": "2026-12-25 08:35:14",
+   "window_lines": 3,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:57] エラー: データの取得に失敗しました: HTTPSConnectionPool(host='www.mof.go.jp', port=443): Max retries exceeded with url: /jgbs/reference/interest_rate/data/jgbcm_all.csv (Caused by NameResolutionError(\"HTTPSConnecti"
+   ],
+   "state": "warn"
+  },
+  {
    "log": "margin_log.txt",
    "updated": "2026-12-28 09:54",
-   "age_hours": -0.0,
+   "age_hours": 0.0,
    "last_line_time": "2026-12-28 09:54:55",
    "last_done": "2026-12-25 16:40:49",
    "window_lines": 3,
@@ -48,9 +248,80 @@
    "state": "warn"
   },
   {
+   "log": "saitei_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
+   "last_done": "2026-12-25 17:30:09",
+   "window_lines": 3,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:57] エラー: 一覧ページの取得に失敗しました: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statistics-equities/program/index.html (Caused by NameResolutionError(\"HTTPSConnect"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "sns_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:58",
+   "last_done": "2026-12-25 19:50:13",
+   "window_lines": 15,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 3,
+    "push_retry": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:57]   追証（追い証）: 取得失敗 <urlopen error [Errno 11001] getaddrinfo failed>",
+    "[2026-12-28 09:54:57]   強制決済: 取得失敗 <urlopen error [Errno 11001] getaddrinfo failed>",
+    "[2026-12-28 09:54:57]   ロスカット: 取得失敗 <urlopen error [Errno 11001] getaddrinfo failed>"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "spriron_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:58",
+   "last_done": "2026-12-25 08:15:10",
+   "window_lines": 7,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:57] エラー: 株価取得失敗: S&P500株価が取得できません（yfinance ^GSPC）"
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "tenkan_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
+   "last_done": null,
+   "window_lines": 6,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 5
+   },
+   "errors": [
+    "[2026-12-28 09:54:57] ユニバース取得失敗 https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statis",
+    "[2026-12-28 09:54:57] ユニバース取得失敗 https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statist",
+    "[2026-12-28 09:54:57] ユニバース取得失敗 https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statis",
+    "[2026-12-28 09:54:57] ユニバース取得失敗 https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statist",
+    "ユニバース取得失敗: HTTPSConnectionPool(host='www.jpx.co.jp', port=443): Max retries exceeded with url: /markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls (Caused by NameResolutionError(\"HTTPSConnection(host='www.j"
+   ],
+   "state": "warn"
+  },
+  {
    "log": "totan_log.txt",
    "updated": "2026-12-28 09:54",
-   "age_hours": -0.0,
+   "age_hours": 0.0,
    "last_line_time": "2026-12-28 09:54:56",
    "last_done": "2026-12-25 18:10:10",
    "window_lines": 3,
@@ -64,92 +335,51 @@
    "state": "warn"
   },
   {
+   "log": "vix_log.txt",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
+   "last_done": "2026-12-25 08:45:10",
+   "window_lines": 4,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:54:57] エラー: 株価データの取得に失敗しました: ^VIX のデータが不足（0本）"
+   ],
+   "state": "warn"
+  },
+  {
    "log": "calendar_log.txt",
    "updated": "2026-12-28 09:54",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:54",
+   "last_line_time": "2026-12-28 09:54:57",
    "last_done": "2026-12-25 07:55:06",
-   "window_lines": 8,
+   "window_lines": 11,
    "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "cpi_log.txt",
-   "updated": "2026-12-25 08:30",
-   "age_hours": 73.4,
-   "last_line_time": "2026-12-25 08:30:10",
-   "last_done": "2026-12-25 08:30:10",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "cramer_log.txt",
-   "updated": "2026-12-25 08:51",
-   "age_hours": 73.1,
-   "last_line_time": "2026-12-25 08:51:28",
-   "last_done": "2026-12-25 08:51:28",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "daikin_log.txt",
-   "updated": "2026-12-25 18:20",
-   "age_hours": 63.6,
-   "last_line_time": "2026-12-25 18:20:16",
-   "last_done": "2026-12-25 18:20:16",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "fedwatch_log.txt",
-   "updated": "2026-12-25 08:25",
-   "age_hours": 73.5,
-   "last_line_time": "2026-12-25 08:25:10",
-   "last_done": "2026-12-25 08:25:10",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "flow_log.txt",
-   "updated": "2026-12-25 08:20",
-   "age_hours": 73.6,
-   "last_line_time": "2026-12-25 08:20:12",
-   "last_done": "2026-12-25 08:20:12",
-   "window_lines": 0,
-   "done_in_window": false,
+   "counts": {
+    "push_retry": 1
+   },
    "state": "ok"
   },
   {
    "log": "fx_corr_log.txt",
-   "updated": "2026-12-25 20:11",
-   "age_hours": 61.7,
-   "last_line_time": "2026-12-25 20:11:07",
+   "updated": "2026-12-28 09:55",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:55:03",
    "last_done": "2026-12-25 20:11:07",
-   "window_lines": 0,
+   "window_lines": 994,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "gaikoku_log.txt",
-   "updated": "2026-12-25 19:10",
-   "age_hours": 62.7,
-   "last_line_time": "2026-12-25 19:10:07",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
    "last_done": "2026-12-25 19:10:07",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "haitou_log2.txt",
-   "updated": "2026-12-25 19:20",
-   "age_hours": 62.6,
-   "last_line_time": null,
-   "last_done": null,
-   "window_lines": 0,
+   "window_lines": 5,
    "done_in_window": false,
    "state": "ok"
   },
@@ -160,26 +390,6 @@
    "last_line_time": "2026-12-28 09:54:54",
    "last_done": "2026-12-25 08:42:18",
    "window_lines": 2,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "jpminervini_log.txt",
-   "updated": "2026-12-25 18:32",
-   "age_hours": 63.4,
-   "last_line_time": null,
-   "last_done": null,
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "jukyu_log.txt",
-   "updated": "2026-12-25 18:08",
-   "age_hours": 63.8,
-   "last_line_time": "2026-12-25 18:08:10",
-   "last_done": "2026-12-25 18:08:10",
-   "window_lines": 0,
    "done_in_window": false,
    "state": "ok"
   },
@@ -199,105 +409,71 @@
   },
   {
    "log": "kanryu_log.txt",
-   "updated": "2026-12-25 09:20",
-   "age_hours": 72.6,
-   "last_line_time": "2026-12-25 09:20:14",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
    "last_done": "2026-12-25 09:20:14",
-   "window_lines": 0,
+   "window_lines": 3,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "karauri_log.txt",
    "updated": "2026-12-28 09:54",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-28 09:54:55",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:56",
    "last_done": "2026-12-25 19:20:06",
-   "window_lines": 4,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "kazami_log.txt",
-   "updated": "2026-12-25 16:30",
-   "age_hours": 65.4,
-   "last_line_time": "2026-12-25 16:30:03",
-   "last_done": "2026-12-20 09:50:39",
-   "last_post": {
-    "time": "2026-12-23 16:30:08",
-    "url": "https://x.com/kabuchiwa/status/2135639074295918730"
-   },
-   "window_lines": 0,
+   "window_lines": 5,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "kijitsu_log.txt",
-   "updated": "2026-12-25 19:40",
-   "age_hours": 62.2,
-   "last_line_time": "2026-12-25 19:40:52",
+   "updated": "2026-12-28 09:55",
+   "age_hours": -0.0,
+   "last_line_time": "2026-12-28 09:55:02",
    "last_done": "2026-12-25 19:40:52",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "kijitsu_us_log.txt",
-   "updated": "2026-12-25 20:00",
-   "age_hours": 61.9,
-   "last_line_time": "2026-12-25 20:00:33",
-   "last_done": "2026-12-25 20:00:33",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "kinri_log.txt",
-   "updated": "2026-12-25 08:35",
-   "age_hours": 73.3,
-   "last_line_time": "2026-12-25 08:35:14",
-   "last_done": "2026-12-25 08:35:14",
-   "window_lines": 0,
+   "window_lines": 774,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "log_v2.txt",
-   "updated": "2026-12-25 08:05",
-   "age_hours": 73.8,
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
    "last_line_time": null,
-   "last_done": null,
-   "window_lines": 0,
-   "done_in_window": false,
+   "last_done": "2026-12-28 09:54（ログ更新時刻）",
+   "window_lines": 20,
+   "done_in_window": true,
    "state": "ok"
   },
   {
    "log": "margin_weekly_log.txt",
-   "updated": "2026-12-28 09:54",
-   "age_hours": 0.0,
-   "last_line_time": "2026-12-19 08:16:52",
+   "updated": "2026-12-28 09:55",
+   "age_hours": -0.0,
+   "last_line_time": "2026-12-28 09:54:58",
    "last_done": "2026-12-19 08:16:39",
-   "window_lines": 0,
+   "window_lines": 46,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "push_log.txt",
-   "updated": "2026-12-25 23:00",
-   "age_hours": 58.9,
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
    "last_line_time": null,
    "last_done": null,
-   "window_lines": 0,
+   "window_lines": 5,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "riron_log.txt",
-   "updated": "2026-12-25 20:00",
-   "age_hours": 61.9,
-   "last_line_time": "2026-12-25 20:00:09",
+   "updated": "2026-12-28 09:54",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:57",
    "last_done": "2026-12-25 20:00:09",
-   "window_lines": 0,
+   "window_lines": 5,
    "done_in_window": false,
    "state": "ok"
   },
@@ -308,16 +484,6 @@
    "last_line_time": "2026-12-25 22:01:38",
    "last_done": "2026-12-25 22:01:38",
    "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "saitei_log.txt",
-   "updated": "2026-12-28 09:54",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-28 09:54:55",
-   "last_done": "2026-12-25 17:30:09",
-   "window_lines": 2,
    "done_in_window": false,
    "state": "ok"
   },
@@ -362,84 +528,44 @@
   {
    "log": "shinyou_log.txt",
    "updated": "2026-12-28 09:54",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-28 09:54:55",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:56",
    "last_done": "2026-12-25 18:40:07",
-   "window_lines": 4,
+   "window_lines": 5,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "shutai_log.txt",
    "updated": "2026-12-28 09:54",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-28 09:54:55",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:56",
    "last_done": "2026-12-25 18:50:06",
-   "window_lines": 4,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "sns_log.txt",
-   "updated": "2026-12-25 19:50",
-   "age_hours": 62.1,
-   "last_line_time": "2026-12-25 19:50:13",
-   "last_done": "2026-12-25 19:50:13",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "spriron_log.txt",
-   "updated": "2026-12-25 08:15",
-   "age_hours": 73.7,
-   "last_line_time": "2026-12-25 08:15:10",
-   "last_done": "2026-12-25 08:15:10",
-   "window_lines": 0,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "tenkan_log.txt",
-   "updated": "2026-12-25 18:03",
-   "age_hours": 63.9,
-   "last_line_time": "2026-12-25 18:03:14",
-   "last_done": null,
-   "window_lines": 0,
+   "window_lines": 5,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "touraku_log.txt",
    "updated": "2026-12-28 09:54",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-28 09:54:55",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:54:56",
    "last_done": "2026-12-25 19:10:16",
-   "window_lines": 4,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "vix_log.txt",
-   "updated": "2026-12-25 08:45",
-   "age_hours": 73.2,
-   "last_line_time": "2026-12-25 08:45:10",
-   "last_done": "2026-12-25 08:45:10",
-   "window_lines": 0,
+   "window_lines": 5,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "weekend_post_log.txt",
-   "updated": "2026-12-25 16:30",
-   "age_hours": 65.4,
-   "last_line_time": "2026-12-25 16:30:03",
+   "updated": "2026-12-28 09:55",
+   "age_hours": -0.0,
+   "last_line_time": "2026-12-28 09:55:04",
    "last_done": null,
    "last_post": {
     "time": "2026-12-23 16:30:08",
     "url": "https://x.com/kabuchiwa/status/2135639074295918730"
    },
-   "window_lines": 0,
+   "window_lines": 3,
    "done_in_window": false,
    "state": "ok"
   },
