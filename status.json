@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-28 09:55:03",
+ "generated": "2026-12-28 09:55:16",
  "note": "自宅PCの各ログの末尾から作った稼働状況。state: error=push最終失敗・認証・異常終了 / warn=ロック・取得失敗 / quiet=80時間以上更新なし / ok / idle=14日以上更新なし。counts と errors は直近26時間ぶん（時刻の無いログは最後の実行ぶん）。updated_within_26h が極端に少ない日は、PCが止まっていた疑い。",
  "summary": {
   "error": 0,
-  "warn": 19,
+  "warn": 21,
   "quiet": 0,
-  "ok": 21,
+  "ok": 19,
   "idle": 3,
   "updated_within_26h": 34
  },
@@ -17,8 +17,10 @@
   "fedwatch_log.txt",
   "flow_log.txt",
   "haitou_log2.txt",
+  "insider_log.txt",
   "jpminervini_log.txt",
   "jukyu_log.txt",
+  "kanryu_log.txt",
   "kazami_log.txt",
   "kijitsu_us_log.txt",
   "kinri_log.txt",
@@ -145,6 +147,22 @@
    "state": "warn"
   },
   {
+   "log": "insider_log.txt",
+   "updated": "2026-12-28 09:55",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:55:09",
+   "last_done": "2026-12-25 08:42:18",
+   "window_lines": 3,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:55:09]   イーロン・マスク: 取得失敗 <urlopen error [Errno 11001] getaddrinfo failed>"
+   ],
+   "state": "warn"
+  },
+  {
    "log": "jpminervini_log.txt",
    "updated": "2026-12-28 09:54",
    "age_hours": 0.0,
@@ -180,16 +198,32 @@
    "state": "warn"
   },
   {
+   "log": "kanryu_log.txt",
+   "updated": "2026-12-28 09:55",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-28 09:55:15",
+   "last_done": "2026-12-25 09:20:14",
+   "window_lines": 4,
+   "done_in_window": false,
+   "counts": {
+    "fetch": 1
+   },
+   "errors": [
+    "[2026-12-28 09:55:15] エラー: データの取得に失敗しました: 取得失敗: https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/week.csv (HTTPSConnectionPool(host='www.mof.go.jp', port=443): Max retries exceed"
+   ],
+   "state": "warn"
+  },
+  {
    "log": "kazami_log.txt",
    "updated": "2026-12-28 09:55",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:55:02",
+   "last_line_time": "2026-12-28 09:55:04",
    "last_done": "2026-12-20 09:50:39",
    "last_post": {
     "time": "2026-12-23 16:30:08",
     "url": "https://x.com/kabuchiwa/status/2135639074295918730"
    },
-   "window_lines": 1017,
+   "window_lines": 1019,
    "done_in_window": false,
    "counts": {
     "fetch": 1
@@ -265,15 +299,15 @@
   },
   {
    "log": "sns_log.txt",
-   "updated": "2026-12-28 09:54",
-   "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:58",
+   "updated": "2026-12-28 09:55",
+   "age_hours": -0.0,
+   "last_line_time": "2026-12-28 09:55:19",
    "last_done": "2026-12-25 19:50:13",
-   "window_lines": 15,
+   "window_lines": 19,
    "done_in_window": false,
    "counts": {
     "fetch": 3,
-    "push_retry": 1
+    "push_retry": 3
    },
    "errors": [
     "[2026-12-28 09:54:57]   追証（追い証）: 取得失敗 <urlopen error [Errno 11001] getaddrinfo failed>",
@@ -352,14 +386,14 @@
   },
   {
    "log": "calendar_log.txt",
-   "updated": "2026-12-28 09:54",
+   "updated": "2026-12-28 09:55",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:57",
+   "last_line_time": "2026-12-28 09:55:08",
    "last_done": "2026-12-25 07:55:06",
-   "window_lines": 11,
+   "window_lines": 13,
    "done_in_window": false,
    "counts": {
-    "push_retry": 1
+    "push_retry": 2
    },
    "state": "ok"
   },
@@ -375,21 +409,11 @@
   },
   {
    "log": "gaikoku_log.txt",
-   "updated": "2026-12-28 09:54",
+   "updated": "2026-12-28 09:55",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:57",
+   "last_line_time": "2026-12-28 09:55:13",
    "last_done": "2026-12-25 19:10:07",
-   "window_lines": 5,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "insider_log.txt",
-   "updated": "2026-12-28 09:54",
-   "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:54",
-   "last_done": "2026-12-25 08:42:18",
-   "window_lines": 2,
+   "window_lines": 12,
    "done_in_window": false,
    "state": "ok"
   },
@@ -408,22 +432,12 @@
    "state": "ok"
   },
   {
-   "log": "kanryu_log.txt",
-   "updated": "2026-12-28 09:54",
-   "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:57",
-   "last_done": "2026-12-25 09:20:14",
-   "window_lines": 3,
-   "done_in_window": false,
-   "state": "ok"
-  },
-  {
    "log": "karauri_log.txt",
-   "updated": "2026-12-28 09:54",
+   "updated": "2026-12-28 09:55",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:56",
+   "last_line_time": "2026-12-28 09:55:08",
    "last_done": "2026-12-25 19:20:06",
-   "window_lines": 5,
+   "window_lines": 12,
    "done_in_window": false,
    "state": "ok"
   },
@@ -431,9 +445,9 @@
    "log": "kijitsu_log.txt",
    "updated": "2026-12-28 09:55",
    "age_hours": -0.0,
-   "last_line_time": "2026-12-28 09:55:02",
+   "last_line_time": "2026-12-28 09:55:16",
    "last_done": "2026-12-25 19:40:52",
-   "window_lines": 774,
+   "window_lines": 1752,
    "done_in_window": false,
    "state": "ok"
   },
@@ -451,9 +465,9 @@
    "log": "margin_weekly_log.txt",
    "updated": "2026-12-28 09:55",
    "age_hours": -0.0,
-   "last_line_time": "2026-12-28 09:54:58",
+   "last_line_time": "2026-12-28 09:55:15",
    "last_done": "2026-12-19 08:16:39",
-   "window_lines": 46,
+   "window_lines": 128,
    "done_in_window": false,
    "state": "ok"
   },
@@ -469,11 +483,11 @@
   },
   {
    "log": "riron_log.txt",
-   "updated": "2026-12-28 09:54",
+   "updated": "2026-12-28 09:55",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:57",
+   "last_line_time": "2026-12-28 09:55:13",
    "last_done": "2026-12-25 20:00:09",
-   "window_lines": 5,
+   "window_lines": 12,
    "done_in_window": false,
    "state": "ok"
   },
@@ -527,38 +541,38 @@
   },
   {
    "log": "shinyou_log.txt",
-   "updated": "2026-12-28 09:54",
-   "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:56",
+   "updated": "2026-12-28 09:55",
+   "age_hours": -0.0,
+   "last_line_time": "2026-12-28 09:55:18",
    "last_done": "2026-12-25 18:40:07",
-   "window_lines": 5,
+   "window_lines": 14,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "shutai_log.txt",
-   "updated": "2026-12-28 09:54",
+   "updated": "2026-12-28 09:55",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:56",
+   "last_line_time": "2026-12-28 09:55:11",
    "last_done": "2026-12-25 18:50:06",
-   "window_lines": 5,
+   "window_lines": 12,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "touraku_log.txt",
-   "updated": "2026-12-28 09:54",
+   "updated": "2026-12-28 09:55",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-28 09:54:56",
+   "last_line_time": "2026-12-28 09:55:12",
    "last_done": "2026-12-25 19:10:16",
-   "window_lines": 5,
+   "window_lines": 12,
    "done_in_window": false,
    "state": "ok"
   },
   {
    "log": "weekend_post_log.txt",
    "updated": "2026-12-28 09:55",
-   "age_hours": -0.0,
+   "age_hours": 0.0,
    "last_line_time": "2026-12-28 09:55:04",
    "last_done": null,
    "last_post": {
