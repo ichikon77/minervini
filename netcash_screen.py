@@ -30,7 +30,9 @@ warnings.filterwarnings("ignore")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPORT_HTML = os.path.join(SCRIPT_DIR, "netcash.html")
 CACHE_JSON = os.path.join(SCRIPT_DIR, "netcash_cache.json")
-HISTORY_JSON = os.path.join(SCRIPT_DIR, "netcash_history.json")
+# 名前を *_history.json にすると .gitignore（*_history.json）に当たって git add が失敗する（2026-12-29 初回実行で発生）→ rireki にした
+HISTORY_JSON = os.path.join(SCRIPT_DIR, "netcash_rireki.json")
+OLD_HISTORY_JSON = os.path.join(SCRIPT_DIR, "netcash_history.json")
 MCAP_CACHE = os.path.join(SCRIPT_DIR, "margin_mcap_cache.json")
 LOG = os.path.join(SCRIPT_DIR, "netcash_log.txt")
 
@@ -264,13 +266,22 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   .ctl { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 0.82rem; margin: 10px 0 12px; color: #cbd5e1; }
   .ctl select, .ctl input[type=text] { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 8px; font-size: 0.82rem; }
   .wrap { overflow-x: auto; max-width: 100%; }
+  /* 一覧: 枠の中で縦横にスクロール。見出しの行と、コード・銘柄名の2列は固定して常に見える */
+  .wrap.main { max-height: 80vh; overflow: auto; border: 1px solid #1e293b; border-radius: 8px; }
+  #t { border-collapse: separate; border-spacing: 0; }
+  #t thead th { top: 0; z-index: 2; }
+  #t th:nth-child(1), #t td:nth-child(1) { position: sticky; left: 0; min-width: 58px; max-width: 58px; }
+  #t th:nth-child(2), #t td:nth-child(2) { position: sticky; left: 58px; border-right: 1px solid #334155; }
+  #t td:nth-child(1), #t td:nth-child(2) { background: #0f172a; z-index: 1; }
+  #t thead th:nth-child(1), #t thead th:nth-child(2) { z-index: 3; }
+  #t tr:hover td { background: #16213a; }
   table { border-collapse: collapse; font-size: 0.8rem; }
   thead th { background: #1e293b; color: #94a3b8; padding: 7px 8px; text-align: right; font-weight: 600; white-space: nowrap; position: sticky; top: 0; cursor: pointer; }
   thead th small { display: block; font-weight: 400; color: #64748b; font-size: 0.68rem; }
   thead th.l, td.l { text-align: left; }
   td { padding: 6px 8px; border-bottom: 1px solid #1e293b; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   tr:hover td { background: #16213a; }
-  .nm { display: inline-block; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  .nm { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
   .big { font-weight: 700; color: #86efac; }
   .mid { font-weight: 600; color: #e2e8f0; }
   .dim { color: #64748b; }
@@ -317,7 +328,7 @@ __NAV__
     <label>検索 <input type="text" id="fq" placeholder="コード・社名" size="12"></label>
     <span id="cnt" class="dim"></span>
   </div>
-  <div class="wrap"><table id="t"><thead><tr>
+  <div class="wrap main"><table id="t"><thead><tr>
     <th class="l" data-k="c">コード</th><th class="l" data-k="n">銘柄名</th><th class="l" data-k="s">業種</th><th class="l" data-k="m">市場</th>
     <th data-k="mc">時価総額<small>億円</small></th>
     <th data-k="r">②比率<small>①÷時価総額</small></th>
@@ -389,7 +400,8 @@ def generate_html(rows, n_all, n_miss):
 
 
 def save_history(rows):
-    hist = json.load(open(HISTORY_JSON, encoding="utf-8")) if os.path.exists(HISTORY_JSON) else {}
+    src = HISTORY_JSON if os.path.exists(HISTORY_JSON) else OLD_HISTORY_JSON   # 初回だけ旧名のファイルから引き継ぐ
+    hist = json.load(open(src, encoding="utf-8")) if os.path.exists(src) else {}
     today = datetime.date.today().isoformat()
     hist[today] = [[r["c"], r["r"], r["mc"], r["rper"]] for r in rows if r["r"] >= LIST_MIN_RATIO]
     json.dump(hist, open(HISTORY_JSON, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
@@ -404,7 +416,7 @@ def push_to_github():
         pass
     log("GitHub Pages に公開中...")
     today = datetime.date.today().isoformat()
-    subprocess.run(["git", "-C", SCRIPT_DIR, "add", REPORT_HTML, "netcash_screen.py", "netcash_cache.json", "netcash_history.json"], check=True)
+    subprocess.run(["git", "-C", SCRIPT_DIR, "add", REPORT_HTML, "netcash_screen.py", "netcash_cache.json", "netcash_rireki.json"], check=True)
     result = subprocess.run(["git", "-C", SCRIPT_DIR, "commit", "-m", "update netcash report " + today], capture_output=True)
     if result.returncode != 0:
         msg = result.stdout.decode(errors="ignore") + result.stderr.decode(errors="ignore")
