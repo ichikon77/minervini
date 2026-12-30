@@ -1,36 +1,115 @@
 {
- "generated": "2026-12-30 09:51:06",
+ "generated": "2026-12-30 09:52:20",
  "note": "自宅PCの各ログの末尾から作った稼働状況。state: error=push最終失敗・認証・異常終了 / warn=ロック・取得失敗 / quiet=80時間以上更新なし / ok / idle=14日以上更新なし。counts と errors は直近26時間ぶん（時刻の無いログは最後の実行ぶん）。updated_within_26h が極端に少ない日は、PCが止まっていた疑い。",
  "summary": {
-  "error": 3,
-  "warn": 2,
+  "error": 8,
+  "warn": 4,
   "quiet": 0,
-  "ok": 36,
+  "ok": 29,
   "idle": 3,
   "updated_within_26h": 40
  },
  "attention": [
+  "cpi_log.txt",
+  "fedwatch_log.txt",
   "flow_log.txt",
+  "kanryu_log.txt",
+  "margin_log.txt",
   "netcash_log.txt",
   "spriron_log.txt",
+  "vix_log.txt",
+  "buffett_log.txt",
+  "push_log.txt",
   "roei_log.txt",
   "touraku_log.txt"
  ],
  "logs": [
   {
+   "log": "cpi_log.txt",
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:52:13",
+   "last_done": "2026-12-29 08:59:44",
+   "window_lines": 80,
+   "done_in_window": true,
+   "counts": {
+    "push_retry": 6,
+    "push_failed": 1
+   },
+   "errors": [
+    "[2026-12-30 09:52:13]   push failed finally"
+   ],
+   "state": "error"
+  },
+  {
+   "log": "fedwatch_log.txt",
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:52:16",
+   "last_done": "2026-12-29 08:59:55",
+   "window_lines": 86,
+   "done_in_window": true,
+   "counts": {
+    "push_retry": 7,
+    "lock": 1,
+    "push_failed": 1
+   },
+   "errors": [
+    "error: Unable to create '.git/index.lock': File exists.",
+    "[2026-12-30 09:52:16]   push failed finally"
+   ],
+   "state": "error"
+  },
+  {
    "log": "flow_log.txt",
-   "updated": "2026-12-29 09:00",
-   "age_hours": 24.8,
-   "last_line_time": "2026-12-29 09:00:27",
+   "updated": "2026-12-30 09:51",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:51:21",
    "last_done": "2026-12-25 08:20:12",
-   "window_lines": 18,
+   "window_lines": 28,
    "done_in_window": false,
+   "counts": {
+    "push_retry": 5,
+    "push_failed": 1,
+    "lock": 1
+   },
+   "errors": [
+    "[2026-12-29 09:00:27]   push failed finally",
+    "[2026-12-30 09:51:21]   commit failed: fatal: Unable to create '.git/index.lock': File exists."
+   ],
+   "state": "error"
+  },
+  {
+   "log": "kanryu_log.txt",
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:52:19",
+   "last_done": "2026-12-29 09:20:14",
+   "window_lines": 69,
+   "done_in_window": true,
    "counts": {
     "push_retry": 5,
     "push_failed": 1
    },
    "errors": [
-    "[2026-12-29 09:00:27]   push failed finally"
+    "[2026-12-30 09:52:19]   push failed finally"
+   ],
+   "state": "error"
+  },
+  {
+   "log": "margin_log.txt",
+   "updated": "2026-12-30 09:52",
+   "age_hours": -0.0,
+   "last_line_time": "2026-12-30 09:52:21",
+   "last_done": "2026-12-29 16:40:53",
+   "window_lines": 58,
+   "done_in_window": true,
+   "counts": {
+    "push_retry": 5,
+    "push_failed": 1
+   },
+   "errors": [
+    "[2026-12-30 09:52:21]   push failed finally"
    ],
    "state": "error"
   },
@@ -53,20 +132,70 @@
   },
   {
    "log": "spriron_log.txt",
-   "updated": "2026-12-30 09:51",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-30 09:51:11",
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:52:09",
    "last_done": "2026-12-25 08:15:10",
-   "window_lines": 56,
+   "window_lines": 94,
    "done_in_window": false,
    "counts": {
-    "push_retry": 6,
+    "push_retry": 10,
+    "push_failed": 2
+   },
+   "errors": [
+    "[2026-12-29 09:00:27]   push failed finally",
+    "[2026-12-30 09:52:09]   push failed finally"
+   ],
+   "state": "error"
+  },
+  {
+   "log": "vix_log.txt",
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:52:09",
+   "last_done": "2026-12-29 08:59:56",
+   "window_lines": 66,
+   "done_in_window": true,
+   "counts": {
+    "push_retry": 7,
     "push_failed": 1
    },
    "errors": [
-    "[2026-12-29 09:00:27]   push failed finally"
+    "[2026-12-30 09:52:09]   push failed finally"
    ],
    "state": "error"
+  },
+  {
+   "log": "buffett_log.txt",
+   "updated": "2026-12-30 09:51",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:51:21",
+   "last_done": "2026-12-29 08:59:37",
+   "window_lines": 29,
+   "done_in_window": true,
+   "counts": {
+    "lock": 1
+   },
+   "errors": [
+    "[2026-12-30 09:51:21]   commit failed: fatal: Unable to create '.git/index.lock': File exists."
+   ],
+   "state": "warn"
+  },
+  {
+   "log": "push_log.txt",
+   "updated": "2026-12-30 09:51",
+   "age_hours": 0.0,
+   "last_line_time": null,
+   "last_done": "2026-12-30 09:51（ログ更新時刻）",
+   "window_lines": 14,
+   "done_in_window": true,
+   "counts": {
+    "lock": 1
+   },
+   "errors": [
+    "fatal: Unable to create '.git/index.lock': File exists."
+   ],
+   "state": "warn"
   },
   {
    "log": "roei_log.txt",
@@ -102,45 +231,22 @@
    "state": "warn"
   },
   {
-   "log": "buffett_log.txt",
-   "updated": "2026-12-29 08:59",
-   "age_hours": 24.9,
-   "last_line_time": "2026-12-29 08:59:37",
-   "last_done": "2026-12-29 08:59:37",
-   "window_lines": 17,
-   "done_in_window": true,
-   "state": "ok"
-  },
-  {
    "log": "calendar_log.txt",
    "updated": "2026-12-30 09:51",
    "age_hours": 0.0,
-   "last_line_time": "2026-12-30 09:51:05",
-   "last_done": "2026-12-29 16:48:13",
-   "window_lines": 37,
+   "last_line_time": "2026-12-30 09:51:22",
+   "last_done": "2026-12-30 09:51:22",
+   "window_lines": 44,
    "done_in_window": true,
-   "state": "ok"
-  },
-  {
-   "log": "cpi_log.txt",
-   "updated": "2026-12-29 08:59",
-   "age_hours": 24.9,
-   "last_line_time": "2026-12-29 08:59:44",
-   "last_done": "2026-12-29 08:59:44",
-   "window_lines": 29,
-   "done_in_window": true,
-   "counts": {
-    "push_retry": 1
-   },
    "state": "ok"
   },
   {
    "log": "cramer_log.txt",
-   "updated": "2026-12-29 09:00",
-   "age_hours": 24.8,
-   "last_line_time": "2026-12-29 09:00:41",
+   "updated": "2026-12-30 09:51",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:51:08",
    "last_done": "2026-12-29 09:00:41",
-   "window_lines": 50,
+   "window_lines": 51,
    "done_in_window": true,
    "state": "ok"
   },
@@ -152,19 +258,6 @@
    "last_done": "2026-12-29 18:53:11",
    "window_lines": 11,
    "done_in_window": true,
-   "state": "ok"
-  },
-  {
-   "log": "fedwatch_log.txt",
-   "updated": "2026-12-29 08:59",
-   "age_hours": 24.9,
-   "last_line_time": "2026-12-29 08:59:55",
-   "last_done": "2026-12-29 08:59:55",
-   "window_lines": 39,
-   "done_in_window": true,
-   "counts": {
-    "push_retry": 2
-   },
    "state": "ok"
   },
   {
@@ -190,7 +283,7 @@
   {
    "log": "haitou_log2.txt",
    "updated": "2026-12-29 19:00",
-   "age_hours": 14.8,
+   "age_hours": 14.9,
    "last_line_time": null,
    "last_done": null,
    "window_lines": 12,
@@ -199,11 +292,11 @@
   },
   {
    "log": "insider_log.txt",
-   "updated": "2026-12-30 09:51",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-30 09:51:08",
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:52:19",
    "last_done": "2026-12-29 09:00:41",
-   "window_lines": 32,
+   "window_lines": 49,
    "done_in_window": true,
    "state": "ok"
   },
@@ -239,16 +332,6 @@
    },
    "window_lines": 19,
    "done_in_window": false,
-   "state": "ok"
-  },
-  {
-   "log": "kanryu_log.txt",
-   "updated": "2026-12-30 09:51",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-30 09:51:08",
-   "last_done": "2026-12-29 09:20:14",
-   "window_lines": 23,
-   "done_in_window": true,
    "state": "ok"
   },
   {
@@ -288,7 +371,7 @@
   {
    "log": "kijitsu_us_log.txt",
    "updated": "2026-12-29 20:00",
-   "age_hours": 13.8,
+   "age_hours": 13.9,
    "last_line_time": "2026-12-29 20:00:35",
    "last_done": "2026-12-29 20:00:35",
    "window_lines": 19,
@@ -297,31 +380,24 @@
   },
   {
    "log": "kinri_log.txt",
-   "updated": "2026-12-30 09:51",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-30 09:51:08",
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:52:13",
    "last_done": "2026-12-29 08:59:39",
-   "window_lines": 19,
+   "window_lines": 78,
    "done_in_window": true,
+   "counts": {
+    "push_retry": 5
+   },
    "state": "ok"
   },
   {
    "log": "log_v2.txt",
-   "updated": "2026-12-30 09:51",
-   "age_hours": -0.0,
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
    "last_line_time": null,
-   "last_done": "2026-12-30 09:51（ログ更新時刻）",
+   "last_done": "2026-12-30 09:52（ログ更新時刻）",
    "window_lines": 20,
-   "done_in_window": true,
-   "state": "ok"
-  },
-  {
-   "log": "margin_log.txt",
-   "updated": "2026-12-30 09:51",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-30 09:51:08",
-   "last_done": "2026-12-29 16:40:53",
-   "window_lines": 34,
    "done_in_window": true,
    "state": "ok"
   },
@@ -336,19 +412,9 @@
    "state": "ok"
   },
   {
-   "log": "push_log.txt",
-   "updated": "2026-12-29 20:56",
-   "age_hours": 12.9,
-   "last_line_time": null,
-   "last_done": "2026-12-29 20:56（ログ更新時刻）",
-   "window_lines": 6,
-   "done_in_window": true,
-   "state": "ok"
-  },
-  {
    "log": "riron_log.txt",
    "updated": "2026-12-29 20:00",
-   "age_hours": 13.8,
+   "age_hours": 13.9,
    "last_line_time": "2026-12-29 20:00:10",
    "last_done": "2026-12-29 20:00:10",
    "window_lines": 13,
@@ -358,7 +424,7 @@
   {
    "log": "saitei_log.txt",
    "updated": "2026-12-29 17:30",
-   "age_hours": 16.3,
+   "age_hours": 16.4,
    "last_line_time": "2026-12-29 17:30:09",
    "last_done": "2026-12-29 17:30:09",
    "window_lines": 14,
@@ -368,7 +434,7 @@
   {
    "log": "semi_log.txt",
    "updated": "2026-12-29 18:01",
-   "age_hours": 15.8,
+   "age_hours": 15.9,
    "last_line_time": "2026-12-29 18:01:03",
    "last_done": "2026-12-29 18:01:03",
    "window_lines": 13,
@@ -378,7 +444,7 @@
   {
    "log": "semi_post_log.txt",
    "updated": "2026-12-29 18:01",
-   "age_hours": 15.8,
+   "age_hours": 15.9,
    "last_line_time": "2026-12-29 18:01:12",
    "last_done": null,
    "last_post": {
@@ -392,7 +458,7 @@
   {
    "log": "semi_run_log.txt",
    "updated": "2026-12-29 18:01",
-   "age_hours": 15.8,
+   "age_hours": 15.9,
    "last_line_time": "2026-12-29 18:01:12",
    "last_done": "2026-12-29 18:01:03",
    "last_post": {
@@ -454,19 +520,6 @@
    "state": "ok"
   },
   {
-   "log": "vix_log.txt",
-   "updated": "2026-12-30 09:51",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-30 09:51:12",
-   "last_done": "2026-12-29 08:59:56",
-   "window_lines": 40,
-   "done_in_window": true,
-   "counts": {
-    "push_retry": 3
-   },
-   "state": "ok"
-  },
-  {
    "log": "weekend_post_log.txt",
    "updated": "2026-12-29 16:30",
    "age_hours": 17.4,
@@ -482,16 +535,19 @@
   },
   {
    "log": "yorimae_log.txt",
-   "updated": "2026-12-30 09:51",
-   "age_hours": -0.0,
-   "last_line_time": "2026-12-30 09:51:13",
+   "updated": "2026-12-30 09:52",
+   "age_hours": 0.0,
+   "last_line_time": "2026-12-30 09:52:20",
    "last_done": "2026-12-29 15:45:33",
    "last_post": {
     "time": "2026-12-29 08:59:55",
     "url": "https://x.com/kabuchiwa/status/2137700097890877950"
    },
-   "window_lines": 90,
+   "window_lines": 145,
    "done_in_window": true,
+   "counts": {
+    "push_retry": 6
+   },
    "state": "ok"
   },
   {
